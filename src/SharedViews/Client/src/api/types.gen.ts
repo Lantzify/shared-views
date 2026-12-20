@@ -21,10 +21,102 @@ export type PagedFileSystemTreeItemPresentationModel = {
     items: Array<FileSystemTreeItemPresentationModel>;
 };
 
+export type ProblemDetails = {
+    type?: string | null;
+    title?: string | null;
+    status?: number | null;
+    detail?: string | null;
+    instance?: string | null;
+    [key: string]: unknown | string | null | string | null | number | null | string | null | string | null | undefined;
+};
+
 export type SubsetFileSystemTreeItemPresentationModel = {
     totalBefore: number;
     totalAfter: number;
     items: Array<FileSystemTreeItemPresentationModel>;
+};
+
+export type UpdateViewFileRequestModel = {
+    content: string;
+};
+
+export type ViewFileResponseModel = {
+    path: string;
+    name: string;
+    parent?: FileSystemFolderModel | null;
+    content: string;
+};
+
+export type GetSharedViewsByPathData = {
+    body?: never;
+    path: {
+        path: string;
+    };
+    query?: never;
+    url: '/umbraco/management/api/v1/shared-views/{path}';
+};
+
+export type GetSharedViewsByPathErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type GetSharedViewsByPathError = GetSharedViewsByPathErrors[keyof GetSharedViewsByPathErrors];
+
+export type GetSharedViewsByPathResponses = {
+    /**
+     * OK
+     */
+    200: ViewFileResponseModel;
+};
+
+export type GetSharedViewsByPathResponse = GetSharedViewsByPathResponses[keyof GetSharedViewsByPathResponses];
+
+export type PutSharedViewsByPathData = {
+    body?: UpdateViewFileRequestModel;
+    path: {
+        path: string;
+    };
+    query?: never;
+    url: '/umbraco/management/api/v1/shared-views/{path}';
+};
+
+export type PutSharedViewsByPathErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PutSharedViewsByPathError = PutSharedViewsByPathErrors[keyof PutSharedViewsByPathErrors];
+
+export type PutSharedViewsByPathResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
 };
 
 export type GetSharedViewsTreeAncestorsData = {

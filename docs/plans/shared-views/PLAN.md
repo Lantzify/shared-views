@@ -10,7 +10,7 @@ Signed off: 2026-12-20
   Try it: log in to `SharedViews.Web` as an admin, open Settings › Templating › Views, and expand Views and Shared. Then run the E2E specs for S1 and S6, which include the 500-file timing and a Content-only user's 403.\
   Depends on: none.
 
-- [ ] **T2: Click a file, edit it, Save, and the live site shows the change**\
+- [x] **T2: Click a file, edit it, Save, and the live site shows the change**\
   Proves: S1 AC9, AC10; S2 AC1–AC5, AC7, AC8.\
   Builds: `Models/ViewFile.cs`. `Notifications/ViewFileSaving|Saved|Deleting|DeletedNotification.cs`. `Services/ViewFileRepository.cs` over `MvcViewsFileSystem`. `Services/ViewFileService.cs` with `Interfaces/IViewFileService.cs`: `FileServiceOperationBase`, `ViewPath` checks returning `NotAllowed`, audit through the base. `Dtos/` for get and update, on the CMS's `ViewModels/FileSystem/*` bases. `Controllers/ViewFileController.cs` with `GET {path}` and `PUT {path}`. Registrations in the composer. Regenerated client. `repository/` detail repository and data source. `workspace/` (routable workspace, editor element on `umb-entity-detail-workspace-editor`, code-editor view with `umb-code-editor`, Save action, menu-structure context and breadcrumb). `README.md` with install steps and the runtime-compilation limit from *Risks*.\
   Try it: in `SharedViews.Web`, open `Shared/_Layout.cshtml`, change the `<title>`, Save, and reload a front-end page. Then run the E2E specs for S2 and the 404/400 path cases.\

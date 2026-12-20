@@ -108,7 +108,7 @@ As a developer maintaining a client site, I want to edit a shared view and save 
 - **AC7** File gone meanwhile\
   Given a file is open, and someone deletes it on the server\
   When the user clicks Save\
-  Then the CMS's error toast shows why
+  Then the CMS's error toast says "View not found"
 
 - **AC8** Write to a Partials path\
   Given `Views/Partials/nav.cshtml` exists\

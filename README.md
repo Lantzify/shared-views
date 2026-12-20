@@ -1,0 +1,44 @@
+# Shared Views
+
+**Edit the views Umbraco doesn't show you, from the backoffice.**
+
+Settings only lists Templates and Partial Views. Everything else under `Views`, like `Views/Shared`, needs a server login. Shared Views adds a Views tree next to Partial Views so a one-line fix doesn't.
+
+## What it does
+
+- Lists every folder under `~/Views` except `Partials`, with its `.cshtml` files.
+- Opens a file in the same code editor Partial Views use.
+- Saves to disk and adds an audit log entry with the user and the path.
+- Only users with the Settings section get in. Everyone else is refused.
+
+Files directly in `~/Views` (templates, `_ViewImports.cshtml`) and everything in `Partials` stay with Templates and Partial Views.
+
+## Install
+
+Needs Umbraco 17.3 or a later 17.x.
+
+```bash
+dotnet add package Umbraco.Community.SharedViews
+```
+
+Restart the site. Open Settings > Templating > Views.
+
+## Saved changes only go live with runtime compilation
+
+A saved file is written to disk, but the site shows the change only where Razor runtime compilation is on. Umbraco turns it on only in the `BackofficeDevelopment` runtime mode with the `Umbraco.Cms.DevelopmentMode.Backoffice` package installed:
+
+```json
+{
+  "Umbraco": {
+    "CMS": {
+      "Runtime": {
+        "Mode": "BackofficeDevelopment"
+      }
+    }
+  }
+}
+```
+
+Anywhere else the new content is on disk, and the live site keeps serving the compiled view until the next restart or deploy. Partial Views have the same limit.
+
+Changes made here are not in your git repository. Copy them in by hand, or the next deploy overwrites them.

@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, rmdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { API, VIEWS_DIR, admin, apiGetAs, login } from './helpers';
+import { API, VIEWS_DIR, admin, apiGetAs, hiddenPaths, login } from './helpers';
 
 // These only call the API, so the admin logs in once for the file instead of once per test.
 let page: Page;
@@ -16,104 +16,6 @@ test.beforeAll(async ({ browser }) => {
 test.afterAll(() => page.context().close());
 
 const getAsAdmin = (path: string) => apiGetAs(page, path, admin);
-
-const siteViews = VIEWS_DIR.replaceAll('\\', '/');
-
-// Not visible to the tree: ancestors and siblings answer 404, children answers an empty list.
-const hiddenPaths = [
-	// Partials and the Views root files, in every spelling
-	'Partials',
-	'partials',
-	'PARTIALS',
-	'/Partials',
-	'\\Partials',
-	'Partials/',
-	'Partials/blockgrid',
-	'Partials/blockgrid/default.cshtml',
-	'Partials/nav.cshtml',
-	'partials/nav.cshtml',
-	'PARTIALS\\nav.cshtml',
-	'/Partials/nav.cshtml',
-	'/partials/blockgrid/default.cshtml',
-	'Partials./nav.cshtml',
-	'Partials /nav.cshtml',
-	'/Partials.../nav.cshtml',
-	'/Partials ./blockgrid',
-	'Partials.',
-	'Partials ',
-	'PARTIA~1',
-	'PARTIA~1/nav.cshtml',
-	'Partials::$INDEX_ALLOCATION',
-	'Partials::$INDEX_ALLOCATION/nav.cshtml',
-	'Partials:$I30:$INDEX_ALLOCATION',
-	'Partials:$I30:$INDEX_ALLOCATION/nav.cshtml',
-	'Shared::$INDEX_ALLOCATION',
-	'Shared/_Layout.cshtml::$DATA',
-	'Home.cshtml',
-	'/Home.cshtml',
-	'_ViewImports.cshtml',
-	'/_ViewImports.cshtml',
-	'./Home.cshtml',
-	// a leading Views, which is not a folder under Views
-	'Views',
-	'/views/Shared',
-	'Views/Shared',
-	'Views/Partials',
-	'Views/Partials/nav.cshtml',
-	'/views/partials/nav.cshtml',
-	'/VIEWS/Partials/nav.cshtml',
-	'Views/Home.cshtml',
-	'/views/Home.cshtml',
-	'Views./Shared/_Layout.cshtml',
-	'/Views/Views/Shared/_Layout.cshtml',
-	'/Views/Shared/_Layout.cshtml',
-	'Views /Shared/_Layout.cshtml',
-	'Views../Shared',
-	// dot segments
-	'.',
-	'..',
-	'...',
-	'/..',
-	'../Views',
-	'../appsettings.json',
-	'Views/..',
-	'Views/../appsettings.json',
-	'/Views/../appsettings.json',
-	'Shared/..',
-	'Shared/../..',
-	'Shared/../../appsettings.json',
-	'Shared/../Partials/nav.cshtml',
-	'Shared/..\\partials/nav.cshtml',
-	'./Partials/nav.cshtml',
-	'Shared/../Home.cshtml.',
-	'Shared/../_ViewImports.cshtml',
-	'Shared/../Views/Shared/_Layout.cshtml',
-	'Shared/../../Views/Shared/_Layout.cshtml',
-	'../Views/Shared/_Layout.cshtml',
-	'Shared/./_Layout.cshtml',
-	'./Shared/_Layout.cshtml',
-	'Shared/DisplayTemplates/../_Layout.cshtml',
-	'Shared/../Components/Default.cshtml',
-	// drives, UNC and device paths, the site's own absolute path
-	'C:/Windows',
-	'C:/Windows/win.cshtml',
-	'./C:/Windows',
-	'\\\\.\\C:\\Windows\\win.cshtml',
-	'Shared/../C:/Windows/win.cshtml',
-	`./${siteViews}/Partials/nav.cshtml`,
-	`${siteViews}/Partials/nav.cshtml`,
-	`${siteViews}/Shared/_Layout.cshtml`,
-	`./${siteViews}/Shared/_Layout.cshtml`,
-	// empty names
-	'Shared//',
-	'Shared//_Layout.cshtml',
-	'//Shared',
-	// control characters
-	'Shared/a\0b',
-	// entries that don't exist or aren't views
-	'Shared/missing.cshtml',
-	'Shared/notes.txt',
-];
 
 for (const path of hiddenPaths) {
 	for (const [endpoint, query] of [
@@ -150,7 +52,7 @@ for (const [path, names] of shownSpellings) {
 		const response = await getAsAdmin(`${API}/tree/ancestors?descendantPath=${encodeURIComponent(path)}`);
 		expect(response.status()).toBe(200);
 		const items: { name: string; path: string }[] = await response.json();
-		expect(items.map((i) => i.name)).toEqual(['', ...names]);
+		expect(items.map((i) => i.name)).toEqual(names);
 		expect(items.map((i) => i.path).join()).not.toMatch(/\.\.|\/\.\/|views|:|\\\\/i);
 	});
 }

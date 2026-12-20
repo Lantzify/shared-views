@@ -2,7 +2,7 @@
 
 import type { Client, Options as Options2, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetSharedViewsTreeAncestorsData, GetSharedViewsTreeAncestorsErrors, GetSharedViewsTreeAncestorsResponses, GetSharedViewsTreeChildrenData, GetSharedViewsTreeChildrenErrors, GetSharedViewsTreeChildrenResponses, GetSharedViewsTreeRootData, GetSharedViewsTreeRootErrors, GetSharedViewsTreeRootResponses, GetSharedViewsTreeSiblingsData, GetSharedViewsTreeSiblingsErrors, GetSharedViewsTreeSiblingsResponses } from './types.gen';
+import type { GetSharedViewsByPathData, GetSharedViewsByPathErrors, GetSharedViewsByPathResponses, GetSharedViewsTreeAncestorsData, GetSharedViewsTreeAncestorsErrors, GetSharedViewsTreeAncestorsResponses, GetSharedViewsTreeChildrenData, GetSharedViewsTreeChildrenErrors, GetSharedViewsTreeChildrenResponses, GetSharedViewsTreeRootData, GetSharedViewsTreeRootErrors, GetSharedViewsTreeRootResponses, GetSharedViewsTreeSiblingsData, GetSharedViewsTreeSiblingsErrors, GetSharedViewsTreeSiblingsResponses, PutSharedViewsByPathData, PutSharedViewsByPathErrors, PutSharedViewsByPathResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean> = Options2<TData, ThrowOnError> & {
     /**
@@ -19,6 +19,46 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 };
 
 export class SharedViewsService {
+    /**
+     * Gets a view file by path.
+     *
+     * Gets a .cshtml file under Views, other than in Partials, by its path relative to Views.
+     */
+    public static getSharedViewsByPath<ThrowOnError extends boolean = true>(options: Options<GetSharedViewsByPathData, ThrowOnError>) {
+        return (options.client ?? client).get<GetSharedViewsByPathResponses, GetSharedViewsByPathErrors, ThrowOnError>({
+            security: [
+                {
+                    scheme: 'bearer',
+                    type: 'http'
+                }
+            ],
+            url: '/umbraco/management/api/v1/shared-views/{path}',
+            ...options
+        });
+    }
+    
+    /**
+     * Updates a view file.
+     *
+     * Saves the content of a .cshtml file under Views, other than in Partials.
+     */
+    public static putSharedViewsByPath<ThrowOnError extends boolean = true>(options: Options<PutSharedViewsByPathData, ThrowOnError>) {
+        return (options.client ?? client).put<PutSharedViewsByPathResponses, PutSharedViewsByPathErrors, ThrowOnError>({
+            security: [
+                {
+                    scheme: 'bearer',
+                    type: 'http'
+                }
+            ],
+            url: '/umbraco/management/api/v1/shared-views/{path}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
     /**
      * Gets the ancestors of an item in Views.
      *

@@ -216,3 +216,43 @@
 - **Why:** `Entries` threw on a folder the site can't read (`icacls /deny (RD)`) or one deleted between listing and counting its children, so `children` of its parent answered 500. `PhysicalFileSystem.GetDirectories` and `GetFiles` catch `UnauthorizedAccessException` and `DirectoryNotFoundException`, log and return nothing, so `Entries` does the same. One predicate, `IsChild`, now decides what a folder lists, for listing, the walk and `HasChildren`.
 - **Dropped:** Letting the exception reach the controller.
 - **Evidence:** `views-tree-paths.spec.ts` "a folder the site cannot read lists as empty" (500 before the fix); `PhysicalFileSystem.cs` at `release-17.3.0`
+
+## 2026-12-20: A save to a file that isn't visible answers 404 "View not found"
+
+- **Decided by:** user
+- **Why:** Save on a file deleted or renamed meanwhile said "Not allowed", which misleads. Any well-formed path that isn't a visible file (missing, hidden by the path rule, or a link) now answers 404 `NotFound` on read and write, the same for all three, so a write reveals nothing about what is on disk. A path `ViewPath.Parse` refuses still answers 400 `NotAllowed`. `SPEC.md` R2 and R3 were reworded to match.
+- **Dropped:** `NotAllowed` for every path that isn't writable, and rewording "Not allowed" to cover both cases.
+- **Evidence:** `ViewFileService.cs` (`UpdateAsync`), `views-file.spec.ts` "S2 AC7", the R2 PUT loop in `views-file-paths.spec.ts`
+
+## 2026-12-20: Each save writes two audit entries
+
+- **Decided by:** user
+- **Why:** `FileServiceOperationBase` writes its own audit entry with no comment, and its `AuditAsync` is private, so the path can't go on that entry. The service writes a second entry with the path after a successful save. Copying the base's update flow to write one entry was the other option.
+- **Dropped:** Copying `HandleUpdateAsync` (~15 lines) to write a single entry.
+- **Evidence:** `ViewFileService.cs`, `views-file.spec.ts` "S2 AC5"; `FileServiceOperationBase.cs` at `release-17.3.0`
+
+## 2026-12-20: The package raises its own "Saved" and "View not found" toasts
+
+- **Decided by:** agent
+- **Why:** 17.3's detail workspace base shows no toast on save (`entity-detail-workspace-base.ts` `_update`), and `tryExecute` shows none for a 404, while the API interceptor replaces a 404's title with the status text. The workspace context raises "Saved" with the CMS's `speechBubbles_operationSavedHeader`, and the detail data source raises `sharedViewsNotifications_viewNotFound` on a 404 from the save. T4's rename and delete should share one helper for the 404 toast.
+- **Evidence:** `workspace/workspace.context.ts`, `repository/detail.server.data-source.ts`
+
+## 2026-12-20: The file endpoints have no `[MapToApiVersion]`
+
+- **Decided by:** agent
+- **Why:** With it, the `{*path}` catch-all outranked the tree controller's routes and `tree/root` answered "View not found". Without it the tree routes win. T4's rename and T5's folder routes sit beside the same catch-all and need the same rule.
+- **Evidence:** `Controllers/ViewFileController.cs`, comment on the class; T1's tree tests
+
+## 2026-12-20: The repository uses the walked path as is
+
+- **Decided by:** agent
+- **Why:** The CMS's `GetRelativePath` (also called by the public `FileSystemExtensions.CreateFolder`) strips a leading `Views` name, which is wrong when a real `Views/Views` folder exists. `ViewFileRepository` takes the relative path `ResolveFile` built from listed names, and `AddFolder` creates the folder itself. T5 must pass folder paths through the walk before calling it.
+- **Dropped:** `FileSystemExtensions.CreateFolder`.
+- **Evidence:** `Services/ViewFileRepository.cs`, `src/Umbraco.Core/IO/FileSystemExtensions.cs` at `release-17.3.0`
+
+## 2026-12-20: Tree paths carry no leading separator
+
+- **Decided by:** agent
+- **Replaces:** 2026-12-20: Siblings map the same listing as children (its reason for keeping ancestors on the base mapping: the leading separator)
+- **Why:** `Visible` prefixed a separator, so the base's `GetAncestorModels` emitted a nameless root item and the breadcrumb read "Views / / Shared". Without it, ancestors list only real names and top-level folders have `parent: null`, as in `children`. The client filter that hid the item is gone.
+- **Evidence:** `ViewTreeService.cs` (`Visible`), the ancestors test in `views-tree-paths.spec.ts`, "S2 AC1"

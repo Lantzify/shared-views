@@ -24,3 +24,24 @@ What each task built and how its review went, newest last. A task's commit has i
   - Round 6: an unreadable folder gave a 500.
   - Rounds 7–8: `siblings` gave 500s on negative windows, and didn't match the CMS at int overflow.
 - **Shortcuts kept:** S1 AC7 times a single call, not a median.
+
+## T2: Click a file, edit it, Save, and the live site shows the change
+
+- **Built:** clicking a `.cshtml` file in the Views tree opens it in the CMS code editor with a Views / folder / file breadcrumb. Save writes it to disk, shows "Saved", adds an audit entry with the user and path, and the front end shows the change without a restart. Every read and write goes through T1's name-by-name walk. `README.md` has install steps and the runtime-compilation limit.
+- **Tests:** one or more per criterion, each failed first and passes now. 43 NUnit and 470 Playwright, plus T1's bypass inputs against `GET` and `PUT {path}`.
+  - `S1 AC9: a Partials path answers 404, written plainly or with ..`
+  - `S1 AC10: a root file and a path outside Views answer 404`
+  - `S2 AC1: clicking _Layout.cshtml opens it in the editor with the breadcrumb Views / Shared / _Layout.cshtml`
+  - `S2 AC2: Save on a changed file shows the Saved toast`
+  - `S2 AC3: the saved line is on disk`
+  - `S2 AC4: a front-end page using _Layout.cshtml shows the saved change with no restart`
+  - `S2 AC5: the audit log has an entry with the user and Shared/_Layout.cshtml` (as a Settings user who isn't the super user)
+  - `S2 AC7: Save on a file deleted meanwhile shows the CMS error toast` (it asserts "View not found")
+  - `S2 AC8: a write to a Partials path through .. answers 400 NotAllowed and leaves the file unchanged`
+- **Review:** PASS in round 5.
+  - Round 1: the "Saved" toast showed its raw key; "Not allowed" when the file was gone; tests passed with no endpoint; an empty breadcrumb item; README said "17.3 or newer".
+  - Round 2: duplicated demo-user seeding; the toast key was in the labels section.
+  - Round 3: the merged seeder kept the old name.
+  - Round 4: S2 AC4 was flaky (a 5 s wait for a recompile).
+- **Shortcuts kept:** `create` and `delete` in the detail data source throw until T4 adds them.
+- **Edge cases left as they are (user):** a `+` in a file name (it lists but won't open, as in Partial Views); a UTF-8 BOM added on save (as in Partial Views); hard links on the server; Windows-hidden files still list; the path tests assume Windows.

@@ -24,6 +24,8 @@ internal sealed class ViewTreeService : FileSystemTreeServiceBase, IViewTreeServ
 
 	public bool IsVisible(string path) => Visible(path) is not null;
 
+	public string? ResolveFile(string path) => Find(path) is { IsFolder: false } found ? Join(found.Names) : null;
+
 	public override string[] GetDirectories(string path) =>
 		Find(path) is { IsFolder: true } found ? Directories(Join(found.Names)).OrderBy(d => d).ToArray() : [];
 
@@ -137,7 +139,7 @@ internal sealed class ViewTreeService : FileSystemTreeServiceBase, IViewTreeServ
 
 	private static string Join(IEnumerable<string> names) => string.Join(Path.DirectorySeparatorChar, names);
 
-	// The tree path of the real folder or file, so what the caller typed is never echoed back.
+	// The real names joined, so what the caller typed is never echoed back. No leading separator: the base would list the root as a nameless ancestor.
 	private string? Visible(string path)
 	{
 		if (Find(path) is not { } found || found.Names.Length == 0)
@@ -146,7 +148,7 @@ internal sealed class ViewTreeService : FileSystemTreeServiceBase, IViewTreeServ
 		}
 
 		var allowed = found.IsFolder || (found.Names.Length >= 2 && ViewPath.IsViewFile(found.Names[^1]));
-		return allowed ? Path.DirectorySeparatorChar + Join(found.Names) : null;
+		return allowed ? Join(found.Names) : null;
 	}
 
 	private FileSystemTreeItemPresentationModel Map(string entry, bool isFolder)

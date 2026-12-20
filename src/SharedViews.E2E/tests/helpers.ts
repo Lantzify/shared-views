@@ -1,12 +1,13 @@
 import type { Locator, Page } from '@playwright/test';
 import { UiHelpers } from '@umbraco-cms/acceptance-test-helpers';
-import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const VIEWS_DIR = join(import.meta.dirname, '../../SharedViews.Web/Views');
 
 export const admin = { email: 'admin@example.com', password: 'Admin1234!' };
 export const editor = { email: 'editor@example.com', password: 'Editor1234!' };
+export const settingsUser = { email: 'settings@example.com', password: 'Settings1234!' };
 
 export const API = '/umbraco/management/api/v1/shared-views';
 
@@ -23,6 +24,9 @@ export async function login(page: Page, user: { email: string; password: string 
 // The "[redacted]" bearer tells the server to take the real token from the httpOnly cookie, as the backoffice does.
 export const apiGet = (page: Page, path: string) =>
 	page.request.get(path, { headers: { Authorization: 'Bearer [redacted]' } });
+
+export const apiPut = (page: Page, path: string, content: string) =>
+	page.request.put(path, { headers: { Authorization: 'Bearer [redacted]' }, data: { content } });
 
 // A session shared across tests can lapse: log in again on a 401 and retry the call once.
 export async function apiGetAs(page: Page, path: string, user: { email: string; password: string }) {
@@ -70,4 +74,128 @@ export async function withoutFolders(names: string[], body: () => Promise<void>)
 		names.filter((n) => existsSync(join(hidden, n))).forEach((n) => renameSync(join(hidden, n), join(VIEWS_DIR, n)));
 		rmSync(hidden, { recursive: true, force: true });
 	}
+}
+
+const siteViews = VIEWS_DIR.replaceAll('\\', '/');
+
+// Paths no endpoint may reach: the tree answers 404 or an empty list, a file read 404, a file write 400 for a refused path and 404 for any other.
+export const hiddenPaths = [
+	// Partials and the Views root files, in every spelling
+	'Partials',
+	'partials',
+	'PARTIALS',
+	'/Partials',
+	'\\Partials',
+	'Partials/',
+	'Partials/blockgrid',
+	'Partials/blockgrid/default.cshtml',
+	'Partials/nav.cshtml',
+	'partials/nav.cshtml',
+	'PARTIALS\\nav.cshtml',
+	'/Partials/nav.cshtml',
+	'/partials/blockgrid/default.cshtml',
+	'Partials./nav.cshtml',
+	'Partials /nav.cshtml',
+	'/Partials.../nav.cshtml',
+	'/Partials ./blockgrid',
+	'Partials.',
+	'Partials ',
+	'PARTIA~1',
+	'PARTIA~1/nav.cshtml',
+	'Partials::$INDEX_ALLOCATION',
+	'Partials::$INDEX_ALLOCATION/nav.cshtml',
+	'Partials:$I30:$INDEX_ALLOCATION',
+	'Partials:$I30:$INDEX_ALLOCATION/nav.cshtml',
+	'Shared::$INDEX_ALLOCATION',
+	'Shared/_Layout.cshtml::$DATA',
+	'Home.cshtml',
+	'/Home.cshtml',
+	'_ViewImports.cshtml',
+	'/_ViewImports.cshtml',
+	'./Home.cshtml',
+	// a leading Views, which is not a folder under Views
+	'Views',
+	'/views/Shared',
+	'Views/Shared',
+	'Views/Partials',
+	'Views/Partials/nav.cshtml',
+	'/views/partials/nav.cshtml',
+	'/VIEWS/Partials/nav.cshtml',
+	'Views/Home.cshtml',
+	'/views/Home.cshtml',
+	'Views./Shared/_Layout.cshtml',
+	'/Views/Views/Shared/_Layout.cshtml',
+	'/Views/Shared/_Layout.cshtml',
+	'Views /Shared/_Layout.cshtml',
+	'Views../Shared',
+	// dot segments
+	'.',
+	'..',
+	'...',
+	'/..',
+	'../Views',
+	'../appsettings.json',
+	'Views/..',
+	'Views/../appsettings.json',
+	'/Views/../appsettings.json',
+	'Shared/..',
+	'Shared/../..',
+	'Shared/../../appsettings.json',
+	'Shared/../Partials/nav.cshtml',
+	'Shared/..\\partials/nav.cshtml',
+	'./Partials/nav.cshtml',
+	'Shared/../Home.cshtml.',
+	'Shared/../_ViewImports.cshtml',
+	'Shared/../Views/Shared/_Layout.cshtml',
+	'Shared/../../Views/Shared/_Layout.cshtml',
+	'../Views/Shared/_Layout.cshtml',
+	'Shared/./_Layout.cshtml',
+	'./Shared/_Layout.cshtml',
+	'Shared/DisplayTemplates/../_Layout.cshtml',
+	'Shared/../Components/Default.cshtml',
+	// drives, UNC and device paths, the site's own absolute path
+	'C:/Windows',
+	'C:/Windows/win.cshtml',
+	'./C:/Windows',
+	'\\\\.\\C:\\Windows\\win.cshtml',
+	'Shared/../C:/Windows/win.cshtml',
+	`./${siteViews}/Partials/nav.cshtml`,
+	`${siteViews}/Partials/nav.cshtml`,
+	`${siteViews}/Shared/_Layout.cshtml`,
+	`./${siteViews}/Shared/_Layout.cshtml`,
+	// empty names
+	'Shared//',
+	'Shared//_Layout.cshtml',
+	'//Shared',
+	// control characters
+	'Shared/a\0b',
+	// entries that don't exist or aren't views
+	'Shared/missing.cshtml',
+	'Shared/notes.txt',
+];
+
+export const LAYOUT = join(VIEWS_DIR, 'Shared', '_Layout.cshtml');
+
+// Every file under Views with its bytes, to restore after a test that saves and to prove a refused write changed nothing.
+export function snapshotViews(dir = VIEWS_DIR): Map<string, Buffer> {
+	const files = new Map<string, Buffer>();
+	for (const entry of readdirSync(dir, { withFileTypes: true })) {
+		const path = join(dir, entry.name);
+		if (entry.isDirectory()) snapshotViews(path).forEach((bytes, file) => files.set(file, bytes));
+		else files.set(path, readFileSync(path));
+	}
+	return files;
+}
+
+export function restoreViews(snapshot: Map<string, Buffer>) {
+	snapshot.forEach((bytes, file) => writeFileSync(file, bytes));
+}
+
+// Mirrors R2's refusals (ViewPath.Parse), so a write to a refused path expects 400 and to any other hidden path 404.
+export function isRefusedPath(path: string) {
+	const parts = path.split(/[/\\]/);
+	const start = parts[0] === '' ? 1 : 0;
+	const end = parts.length > start && parts[parts.length - 1] === '' ? parts.length - 1 : parts.length;
+	const names = parts.slice(start, end);
+	return names.some((n) => n === '' || n === '.' || n === '..' || /[:<>"|?*\0-\x1f]/.test(n)) || names[0]?.toLowerCase() === 'partials';
 }
