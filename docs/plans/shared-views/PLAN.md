@@ -1,5 +1,7 @@
 # Plan: Shared Views
 
+Signed off: 2026-12-20
+
 **6 tasks**, in build order. `feature-build` ticks them off. Ids never change.
 
 - [x] **T1: Settings › Templating › Views lists the folders and `.cshtml` files, for Settings users only**\

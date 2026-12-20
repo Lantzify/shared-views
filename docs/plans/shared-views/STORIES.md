@@ -1,5 +1,7 @@
 # Stories: Shared Views
 
+Signed off: 2026-12-20
+
 **6 stories, 39 criteria.** `PLAN.md`, the tests and the build log point at these ids, so they never change.
 
 | Story | Criteria |

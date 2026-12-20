@@ -1,5 +1,7 @@
 # Spec: Shared Views
 
+Signed off: 2026-12-20
+
 ## Usage
 
 ### Views tree and file editor

@@ -1,5 +1,7 @@
 # Architecture: Shared Views
 
+Signed off: 2026-12-20
+
 A copy of how Umbraco builds Partial Views, pointed at `~/Views` instead of `~/Views/Partials`, with one path rule that hides what Templates and Partial Views already own. Server-side it reuses the CMS's public file-system tree and file-service base classes. Client-side it reuses the backoffice's tree, workspace, entity-action kinds, code editor and Query builder. The why is in [BRIEF.md](./BRIEF.md).
 
 All CMS references are at `release-17.3.0`, the minimum version, unless a line says otherwise.

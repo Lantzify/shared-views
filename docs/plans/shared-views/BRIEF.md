@@ -1,6 +1,6 @@
 # Shared Views
 
-Slug: `shared-views` · Written 2026-12-20
+Slug: `shared-views` · Written 2026-12-20 · Signed off: 2026-12-20
 
 ## Problem
 We can edit Templates and Partial Views from the backoffice, but `Views/Shared` and the other folders under `Views` don't show up there. To fix something small in one of those views, we have to log in to the server (VPN, RDP, FTP), find the file and edit it by hand. Getting to the file takes far longer than the fix itself.
