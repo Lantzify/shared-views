@@ -1,0 +1,14 @@
+{
+  "id": "Umbraco.Community.SharedViews",
+  "name": "Shared Views",
+  "version": "0.0.0",
+  "allowTelemetry": true,
+  "extensions": [
+    {
+      "name": "Shared Views Bundle",
+      "alias": "SharedViews.Bundle",
+      "type": "bundle",
+      "js": "/App_Plugins/SharedViews/shared-views.js"
+    }
+  ]
+}

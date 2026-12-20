@@ -254,7 +254,7 @@ Every *Done when* line in the brief, and every rule and target in the spec, with
 | Brief | A user who can't edit Partial Views can't see or edit these | S6 AC1 |
 | Brief | Read-only in Production mode | S5 AC1, AC2 |
 | Spec | R1 Settings section only, else 401/403 | S6 AC1, AC2 |
-| Spec | R2 Only inside a non-Partials folder, `..` resolved, root files never | S1 AC3, AC9, AC10; S2 AC8; S3 AC9; S4 AC5 |
+| Spec | R2 Only inside a non-Partials folder, `.` and `..` refused, root files never | S1 AC3, AC9, AC10; S2 AC8; S3 AC9; S4 AC5 |
 | Spec | R3 `.cshtml` only, extension added | S1 AC4; S3 AC1, AC7 |
 | Spec | R4 Existing name refused, nothing overwritten | S3 AC5, AC6 |
 | Spec | R5 Writes refused in Production mode, reads work | S5 AC4, AC5 |

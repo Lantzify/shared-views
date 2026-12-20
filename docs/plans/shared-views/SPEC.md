@@ -40,7 +40,7 @@ A 400 carries the CMS's ProblemDetails with an operation status in `type`: `Alre
 
 ## Rules
 - **R1** Every endpoint needs a backoffice user with the Settings section (`TreeAccessPartialViews`). Anyone else gets 401 or 403.
-- **R2** A path is allowed only when, after resolving `.` and `..`, it sits inside a folder under `~/Views` that isn't `Partials`. A file directly in `~/Views` (templates, `_ViewImports.cshtml`) is never allowed. A disallowed path reads as 404 and writes as 400 `NotAllowed`, and so does `..` aiming at `Partials` or outside `~/Views`. A folder can't be created at the root with the name `Partials` (any casing).
+- **R2** A path is a list of names, split on `/` and `\`, that is looked up one name at a time among the real entries under `~/Views`. It is refused when a name is empty (one leading and one trailing separator are fine), `.` or `..` (never resolved), or holds a character no file name may hold, `:` included, or when the first name is `Partials` in any casing. A name that is not a real entry of the folder so far (a missing item, a short name, a trailing dot, a leading `Views`, a drive or device path) is not visible either, and only the real names are ever used or echoed back. A file directly in `~/Views` (templates, `_ViewImports.cshtml`) is never allowed. A refused or not-visible path reads as 404 (an empty list for a folder's children, never a 500) and writes as 400 `NotAllowed`. A folder can't be created at the root with the name `Partials` (any casing).
 - **R3** Only `.cshtml` files show and save. A name without an extension gets `.cshtml` added. Any other extension is 400 `InvalidFileExtension`.
 - **R4** Creating or renaming onto a name that exists (in any casing) is 400 `AlreadyExists`. Nothing is overwritten.
 - **R5** With `Umbraco:CMS:Runtime:Mode` set to `Production`, every write (file create, update, rename, delete, folder create, delete) is 400 `NotAllowedInProductionMode`. Reads still work.
@@ -55,4 +55,4 @@ A 400 carries the CMS's ProblemDetails with an operation status in `type`: `Alre
 
 ## Tested through
 - **Playwright E2E** (`SharedViews.E2E`) against the demo site `SharedViews.Web`, on Umbraco 17.3 and the newest 17. Covers the flows: open, edit and save `Shared/_Layout.cshtml`, create, rename and delete a file and a folder, Production mode, and a non-Settings user.
-- **NUnit** (`SharedViews.Tests`) for `ViewPath` alone: R2's cases, `..` included. It's pure logic, no file system.
+- **NUnit** (`SharedViews.Tests`) for `ViewPath.Parse` alone: R2's refused names, separators and Partials. It's pure logic, no file system. The E2E gate covers the walk.

@@ -12,8 +12,9 @@ All CMS references are at `release-17.3.0`, the minimum version, unless a line s
 - **Minimum Umbraco 17.3, not 17.0.** 17.3 is where the CMS starts locking Partial Views in Production mode and adds the client condition `Umb.Condition.Server.IsProductionMode`. On 17.0–17.2 that condition doesn't exist, so actions that list it would never show (`base-extension-initializer.controller.ts` waits for every condition alias).
 - **Umbraco 17 only, not 18.** The user's call: start with v17. The package major tracks the Umbraco major.
 - **Partial Views' policy (`TreeAccessPartialViews`, Settings section), not Templates' (Settings or Content).** Editing a `.cshtml` file runs code on the server. Content-only users shouldn't get that.
-- **`FileSystems.MvcViewsFileSystem` (rooted at `~/Views`, used by Templates), not a new `PhysicalFileSystem`.** It's already registered and already guards against `../` escaping `~/Views` (`PhysicalFileSystem.GetFullPath` throws).
-- **One path rule (`ViewPath`) used by the tree, files and folders, not a filtering `IFileSystem` decorator.** In 17.3 `FileSystemTreeServiceBase.GetDirectories` and `GetFiles` are virtual, so the tree can filter there. A decorator would mean wrapping about 20 `IFileSystem` members to hide one folder.
+- **`FileSystems.MvcViewsFileSystem` (rooted at `~/Views`, used by Templates), not a new `PhysicalFileSystem`.** It is already registered. The package never passes it a caller's path: it only passes names the file system listed itself (see the next decision).
+- **Paths are looked up, not opened: `ViewPath` splits a path into names and refuses the bad ones, and the service walks from `~/Views` matching each name against the real entries the file system lists.** It refuses empty, `.` and `..` names, names with a character no file name may hold (`:` included) and `Partials` as the first name. Only the real names found are used from then on and echoed back. Windows spellings of one folder (short names, trailing dots and spaces, `::$INDEX_ALLOCATION` streams, drive letters, UNC and device paths, a leading `Views`) are not real entry names, so none of them matches. The tree filters in `FileSystemTreeServiceBase.GetDirectories` and `GetFiles` (virtual in 17.3), not in an `IFileSystem` decorator, which would mean wrapping about 20 members to hide one folder.
+- **Junctions and symlinks are not entries.** The listing the walk uses leaves out anything with `FileAttributes.ReparsePoint`, so a link to Partials or to a folder outside Views is neither listed nor walked.
 - **The file service extends `FileServiceOperationBase`, not a hand-written service.** That's the base `PartialViewService` uses, and it's public. It brings name, extension and path-length checks, Saving/Saved/Deleting/Deleted notifications and audit entries for free. The repository and folder service under it are `internal` in the CMS, so the package writes its own.
 - **The package checks Production mode itself in the service (`IOptions<RuntimeSettings>`), the way `PartialViewService` does in 17.3.** It doesn't use the environment-permission API, because that's new in 17.9.
 - **Query builder only, no Insert menu.** `UMB_TEMPLATE_QUERY_BUILDER_MODAL` is exported from `@umbraco-cms/backoffice/template`. `umb-templating-insert-menu` isn't exported, and the user chose not to copy it.
@@ -34,18 +35,18 @@ src/SharedViews/
 │   └── ViewItemController.cs               new: items by path, for names in delete/rename dialogs and breadcrumbs
 ├── Dtos/                                   new: request/response models extending the CMS's ViewModels/FileSystem/* bases
 ├── Models/ViewFile.cs                      new: extends Umbraco.Cms.Core.Models.File
-├── Helpers/ViewPath.cs                     new: the one path rule (see SPEC R2)
+├── Helpers/ViewPath.cs                     new: splits a path into names and refuses the bad ones (see SPEC R2)
 ├── Notifications/                          new: ViewFileSaving/Saved/Deleting/DeletedNotification
 ├── Services/
-│   ├── ViewTreeService.cs                  new: FileSystemTreeServiceBase over MvcViewsFileSystem, filtered by ViewPath, .cshtml only
-│   ├── ViewFileService.cs                  new: FileServiceOperationBase + ViewPath + Production-mode check
+│   ├── ViewTreeService.cs                  new: FileSystemTreeServiceBase over MvcViewsFileSystem, walks names against real entries, .cshtml only
+│   ├── ViewFileService.cs                  new: FileServiceOperationBase + the same name walk + Production-mode check
 │   ├── ViewFileRepository.cs               new: IFileRepository, IReadRepository, IWriteRepository, IFileWithFoldersRepository over MvcViewsFileSystem
 │   ├── ViewFolderService.cs                new: create/delete folder, same checks as the CMS's PathFolderServiceBase
 │   └── Interfaces/                         IViewTreeService (: IFileSystemTreeService), IViewFileService, IViewFolderService
 └── Client/src/
     ├── api/                                generated by openapi-ts from the "shared-views" document, never edited by hand
     ├── entity.ts                           entity types: root, folder, file
-    ├── tree/                               repository, store, data source, tree + treeItem (kind default), root workspace,
+    ├── tree/                               repository, data source, tree + treeItem (kind default), root workspace,
     │                                       menuItem (kind tree, menus: Umb.Menu.Templating, right after Partial Views)
     ├── workspace/                          routable workspace, editor element, code-editor view, Save action,
     │                                       Production-mode tag action (copied, see Decisions)
@@ -64,7 +65,7 @@ Not touched: the database (no tables, no migrations), the public site's request 
 - **Edits only take effect where Razor runtime compilation is on:** proven from source, not a spike. Umbraco turns it on only in `BackofficeDevelopment` mode with the `Umbraco.Cms.DevelopmentMode.Backoffice` package (`src/Umbraco.Cms.DevelopmentMode.Backoffice/DependencyInjection/UmbracoBuilderExtensions.cs`, `release-17.9.0`). Partial View edits have the same limit, so if quick fixes work there today, they work here. The README says so.
 - **A package can subclass `FileSystemTreeControllerBase` and `FileServiceOperationBase`:** proven from source. Both are public abstract with protected constructors. The tree controller's abstract `FileSystem` property is `[Obsolete]` (removed in v19) and gets overridden with `null!`, as `PartialViewTreeControllerBase` does. That's fine for a v17-only package.
 - **The Query builder works outside the Template and Partial View workspaces:** proven from source. `query-builder-modal.element.ts` consumes no workspace context. It calls the template query endpoints through its own repository, and those endpoints use `TreeAccessTemplates` (Settings or Content), which our Settings users already pass.
-- **`../` inside `~/Views` (`Shared/../Partials/x.cshtml`):** `GetFullPath` only stops paths that leave `~/Views`. `ViewPath` normalizes the path before applying its rule. Unit tests cover this.
+- **`../` and the other spellings of one folder (`Shared/../Partials/x.cshtml`, `Partials::$INDEX_ALLOCATION`, `C:/...`):** `ViewPath.Parse` refuses `.` and `..` and any name with `:` or another invalid file-name character, and the tree service only uses names it found among the real entries. So no spelling reaches the file system. The E2E gate (`views-tree-paths.spec.ts`) tries each one on every tree endpoint; NUnit covers `Parse`.
 
 No spikes. Everything else the design rests on is plain from the 17.3 source.
 

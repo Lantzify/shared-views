@@ -141,3 +141,78 @@
 - **Why:** File create, rename and delete is what quick fixes use most. The Folder option hangs off T4's Create action. T6 locks every write, so all the writes have to exist first.
 - **Dropped:** Folders before files.
 - **Evidence:** `PLAN.md` T4–T6
+
+## 2026-12-20: S1 AC6 (translated labels) moves from T1 to T4
+
+- **Decided by:** agent
+- **Why:** AC6's *When* opens the Views "..." menu, and that menu gets its first actions (Create, Rename, Delete) in T4. In T1 the test could only check half of it.
+- **Dropped:** Adding the CMS's `reloadTreeItemChildren` action in T1 just to give Views a "..." menu, since `ARCHITECTURE.md` doesn't list it.
+- **Evidence:** T1 review round 1, finding 3 (`src/SharedViews.E2E/tests/views-tree.spec.ts:58-92`)
+
+## 2026-12-20: No `tree.store.ts`
+
+- **Decided by:** user
+- **Why:** The tree works without one: the data source and repository are enough for T1, and a store adds a file nothing reads.
+- **Dropped:** A tree store.
+- **Evidence:** T1 review round 1 (`src/SharedViews/Client/src/tree/`)
+
+## 2026-12-20: Tree service double-checks every path against the file system
+
+- **Decided by:** agent
+- **Why:** `ViewPath` mirrors `PhysicalFileSystem.GetRelativePath` (a leading `Views` segment in any casing is stripped) and Windows' trailing dots and spaces. `ViewTreeService` also compares `GetFullPath` of the given path with `GetFullPath` of what `ViewPath` resolved, so a spelling the rule missed (a root path on Linux) is refused instead of opened.
+- **Dropped:** Trusting the string rule alone. Also making `ViewTreeService` copy the base class's `MapViewModel`: it fixes `HasChildren` on the base's results instead.
+- **Evidence:** T1 review round 2, findings 1, 5 and 6
+
+## 2026-12-20: Resolve each tree path once through MvcViewsFileSystem
+
+- **Decided by:** user
+- **Replaces:** 2026-12-20: Tree service double-checks every path against the file system
+- **Why:** Copying the file system's behaviour into `ViewPath` (the leading `Views` strip, Windows trailing dots and spaces) drifted from it: `Views./Shared/_Layout.cshtml` and `/Views/Views/...` passed as `Shared/...` while the file system opens a nested `Views/Views/...`, so `ancestors` and `siblings` echoed a made-up `Views` folder. `ViewTreeService` now calls `GetRelativePath(GetFullPath(path))` once, inside the typed catch, and anything that throws or leaves Views is not visible. `ViewPath` keeps only the rule on the resolved segments (no `Partials` first segment in any casing, no file at the root, `.cshtml` for files). The Views root has no segments left, so it has no ancestors or siblings (404).
+- **Dropped:** `ViewPath.Resolve` and its trailing-dot trimming and `Views`-segment stripping, and the double `GetFullPath` comparison. The resolution cases moved from `ViewPathTests` to the E2E gate tests (`views-tree.spec.ts`).
+- **Evidence:** T1 review round 2, findings 1 and 2; `PhysicalFileSystem.GetFullPath`, `GetRelativePath` at `release-17.3.0`
+
+## 2026-12-20: Look paths up among real names instead of resolving them through the file system
+
+- **Decided by:** user
+- **Replaces:** 2026-12-20: Resolve each tree path once through MvcViewsFileSystem
+- **Why:** Resolving a caller's string through `GetFullPath` and judging the result lost three rounds in a row: Windows has too many spellings of one folder (short names, trailing dots and spaces, `Partials::$INDEX_ALLOCATION` streams, `./C:/...`, `\\.\C:\...`, the site's own absolute path), and each fix let the next one through. Now `ViewPath.Parse` only splits a path on `/` and `\` and refuses empty names, `.`, `..`, names with `:` or another invalid file-name character, and `Partials` first. `ViewTreeService` walks from the Views root and matches each name against the child names the file system lists, so the file system only sees names it returned itself and only those are echoed. `.` and `..` are refused, not resolved: the backoffice never sends them. T2's file read and write build on the same walk.
+- **Dropped:** `GetRelativePath(GetFullPath(path))` and its typed catch, and the rule on resolved paths (`IsAllowedFile`, `IsAllowedFolder`). A resolved `Views/Shared/x.cshtml` and `./x` spellings no longer show a file.
+- **Evidence:** T1 review round 3 (`children?parentPath=Partials::$INDEX_ALLOCATION` listed Partials; `./C:/...` gave 500s; the site's absolute Views path answered 200 on `siblings`; `Shared/` made an empty-named folder); `src/SharedViews.E2E/tests/views-tree-paths.spec.ts`
+
+## 2026-12-20: The tree never lists or walks a junction or symlink
+
+- **Decided by:** user
+- **Why:** The walk only uses names the file system lists, so a link someone made inside Views (`Views/LinkPartials` to Partials, or one to a folder outside Views) would be listed and walked like a real folder, and reach what the path rule hides. Any entry with `FileAttributes.ReparsePoint` is now left out of the listing the walk uses, so `Find`, `children`, `ancestors`, `siblings` and `HasChildren` agree.
+- **Dropped:** Following links and checking where they lead.
+- **Evidence:** T1 final review; `views-tree-paths.spec.ts` creates both junctions and asserts neither is listed or reachable
+
+## 2026-12-20: The tree service maps children itself and reads each folder once
+
+- **Decided by:** agent
+- **Replaces:** the "Dropped" part of 2026-12-20: Tree service double-checks every path against the file system (not copying `MapViewModel`)
+- **Why:** `children` for a folder with 500 subfolders took 1.7 s: `HasChildren` walked from the Views root per folder. Computing it from the listed path was still 280 to 590 ms, because the base class's `MapViewModel` makes two file system calls per folder before we correct it. `ViewTreeService` now maps the children page itself and lists a folder with one `DirectoryInfo` read, which also brings the attributes that hide links. Ancestors and siblings still use the base mapping and then correct `HasChildren`.
+- **Dropped:** Listing through `IFileSystem` plus a stat per entry for links.
+- **Evidence:** `S1 AC7: ... 500 subfolders in under 200 ms` (1.7 s before, 233 ms with a single read of `HasChildren`, under 200 ms with one read for listing too)
+
+## 2026-12-20: No timing test for 500 subfolders
+
+- **Decided by:** user
+- **Replaces:** 2026-12-20: The tree service maps children itself and reads each folder once (its Evidence line `S1 AC7: ... 500 subfolders in under 200 ms`)
+- **Why:** The spec promises under 200 ms only for 500 files (S1 AC7), and that test stays. The 500-subfolder test was never in the spec, so it is dropped and no document promises that timing. The faster mapping stays.
+- **Dropped:** `views-tree.spec.ts` "the API answers for a folder of 500 subfolders in under 200 ms". The 1.7 s, 233 ms and 280 to 590 ms figures in the entry above are measurements, not a requirement.
+- **Evidence:** `docs/plans/shared-views/SPEC.md:52`, `src/SharedViews.E2E/tests/views-tree.spec.ts`
+
+## 2026-12-20: Siblings map the same listing as children
+
+- **Decided by:** user
+- **Replaces:** 2026-12-20: The tree service maps children itself and reads each folder once (the "Ancestors and siblings still use the base mapping" sentence, for siblings)
+- **Why:** The siblings shortcut (base mapping, then correct `HasChildren`) was a second way to map. `GetSiblingsViewModels` now takes the same listing as `children`, finds the item, and maps only the requested window with `Map`. Its output is unchanged (checked against the previous build for Shared, a file and a folder inside Shared, and a Components entry, with `totalBefore` and `totalAfter`). Ancestors still use the base mapping and then correct `HasChildren`, because their paths carry a leading separator that gives top-level folders a root parent, which `Map` would not.
+- **Dropped:** `WithFilteredHasChildren` on siblings.
+- **Evidence:** `src/SharedViews/Services/ViewTreeService.cs`, `GetSiblingsViewModels`
+
+## 2026-12-20: An unreadable or vanished folder lists as empty
+
+- **Decided by:** agent
+- **Why:** `Entries` threw on a folder the site can't read (`icacls /deny (RD)`) or one deleted between listing and counting its children, so `children` of its parent answered 500. `PhysicalFileSystem.GetDirectories` and `GetFiles` catch `UnauthorizedAccessException` and `DirectoryNotFoundException`, log and return nothing, so `Entries` does the same. One predicate, `IsChild`, now decides what a folder lists, for listing, the walk and `HasChildren`.
+- **Dropped:** Letting the exception reach the controller.
+- **Evidence:** `views-tree-paths.spec.ts` "a folder the site cannot read lists as empty" (500 before the fix); `PhysicalFileSystem.cs` at `release-17.3.0`

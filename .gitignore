@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+node_modules/
+test-results/
+playwright-report/
+.env
+
+# Built by `npm run build` in src/SharedViews/Client
+src/SharedViews/wwwroot/
