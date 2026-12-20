@@ -1,0 +1,33 @@
+/* Stand-in for umb-code-editor (Monaco), which UUI has no part for. mockup-ok: umb-code-editor, release-17.9.0 */
+.code-editor { /* mockup-ok: umb-code-editor */
+	font-family: Consolas, 'Courier New', monospace; /* mockup-ok: Monaco default font */
+	font-size: 14px; /* mockup-ok: Monaco default size */
+	line-height: 19px; /* mockup-ok: Monaco default line height */
+	margin: 0;
+	padding: var(--uui-size-space-3) 0;
+	min-height: calc(100dvh - 300px); /* mockup-ok: partial-view-code-editor-workspace-view.element.ts */
+	white-space: pre;
+	counter-reset: line;
+}
+.code-editor span { /* mockup-ok: Monaco line numbers */
+	display: block;
+	counter-increment: line;
+}
+.code-editor span::before { /* mockup-ok: Monaco line numbers */
+	content: counter(line);
+	display: inline-block;
+	width: 48px;
+	padding-right: var(--uui-size-space-5);
+	text-align: right;
+	color: var(--uui-color-text-alt);
+}
+.code-box { /* mockup-ok: partial-view-code-editor-workspace-view.element.ts */
+	--uui-box-default-padding: 0;
+	--uui-color-divider-standalone: transparent;
+}
+.code-editor-menu { /* mockup-ok: partial-view-code-editor-workspace-view.element.ts #code-editor-menu-container */
+	display: flex;
+	justify-content: flex-end;
+	gap: var(--uui-size-space-3);
+	width: 100%;
+}

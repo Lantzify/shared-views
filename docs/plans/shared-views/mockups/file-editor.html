@@ -1,0 +1,121 @@
+<!doctype html>
+<!--
+  Views tree in Settings > Templating, and a file from Views/Shared open in the editor.
+  From the editor starter. Matches the Partial View workspace in release-17.9.0:
+  partial-view-workspace-editor.element.ts and partial-view-code-editor-workspace-view.element.ts.
+-->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Mockup: Views file editor</title>
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@umbraco-ui/uui@2/dist/themes/light.css">
+	<link rel="stylesheet" href="_mockup.css">
+	<link rel="stylesheet" href="shared-views.css">
+	<script type="module" src="_mockup.js"></script>
+</head>
+<body class="uui-font uui-text">
+	<header class="app-header">
+		<span class="logo">Umbraco</span>
+		<uui-tab-group class="sections">
+			<uui-tab label="Content">Content</uui-tab>
+			<uui-tab label="Media">Media</uui-tab>
+			<uui-tab label="Settings" active>Settings</uui-tab>
+			<uui-tab label="Users">Users</uui-tab>
+		</uui-tab-group>
+		<div class="apps">
+			<uui-button look="primary" compact label="Search"><uui-icon name="icon-search"></uui-icon></uui-button>
+			<uui-button look="primary" compact label="Help"><uui-icon name="icon-help-alt"></uui-icon></uui-button>
+			<uui-button look="primary" compact label="User"><uui-avatar name="Sara Lind"></uui-avatar></uui-button>
+		</div>
+	</header>
+
+	<div class="section">
+		<nav class="section-sidebar">
+			<h3>Templating</h3><!-- mockup-ok: section-sidebar menu headline, as the starter draws it -->
+			<uui-menu-item label="Templates" has-children>
+				<uui-icon slot="icon" name="icon-folder"></uui-icon>
+			</uui-menu-item>
+			<uui-menu-item label="Partial Views" has-children>
+				<uui-icon slot="icon" name="icon-folder"></uui-icon>
+			</uui-menu-item>
+			<!-- New: the Views tree. Only the folders under Views that the two trees above don't show. -->
+			<uui-menu-item label="Views" has-children show-children>
+				<uui-icon slot="icon" name="icon-folder"></uui-icon>
+				<uui-menu-item label="Components" has-children>
+					<uui-icon slot="icon" name="icon-folder"></uui-icon>
+				</uui-menu-item>
+				<uui-menu-item label="Shared" has-children show-children>
+					<uui-icon slot="icon" name="icon-folder"></uui-icon>
+					<uui-menu-item label="DisplayTemplates" has-children>
+						<uui-icon slot="icon" name="icon-folder"></uui-icon>
+					</uui-menu-item>
+					<uui-menu-item label="_CookieConsent.cshtml">
+						<uui-icon slot="icon" name="icon-document-html"></uui-icon>
+					</uui-menu-item>
+					<uui-menu-item label="_Layout.cshtml" active>
+						<uui-icon slot="icon" name="icon-document-html"></uui-icon>
+						<uui-action-bar slot="actions">
+							<uui-button compact label="Actions"><uui-symbol-more></uui-symbol-more></uui-button>
+						</uui-action-bar>
+					</uui-menu-item>
+					<uui-menu-item label="Error.cshtml">
+						<uui-icon slot="icon" name="icon-document-html"></uui-icon>
+					</uui-menu-item>
+				</uui-menu-item>
+			</uui-menu-item>
+			<uui-menu-item label="Stylesheets" has-children>
+				<uui-icon slot="icon" name="icon-folder"></uui-icon>
+			</uui-menu-item>
+			<uui-menu-item label="Scripts" has-children>
+				<uui-icon slot="icon" name="icon-folder"></uui-icon>
+			</uui-menu-item>
+		</nav>
+
+		<main class="section-main">
+			<div class="body-layout">
+				<div class="header">
+					<div class="header-content workspace-header">
+						<uui-button compact class="back" label="Back"><uui-icon name="icon-arrow-left"></uui-icon></uui-button>
+						<uui-icon class="entity-icon" name="icon-document-html"></uui-icon>
+						<uui-input class="name" label="Name" value="_Layout.cshtml" readonly></uui-input>
+					</div>
+					<div class="action-menu">
+						<uui-button compact label="Actions"><uui-symbol-more></uui-symbol-more></uui-button>
+					</div>
+				</div>
+
+				<div class="main">
+					<!-- Replace from here -->
+					<uui-box class="code-box">
+						<!-- Same as the Partial View editor, Query builder only: the Insert menu is not exported by the CMS. -->
+						<div slot="header" class="code-editor-menu">
+							<uui-button look="secondary" label="Query builder"><uui-icon name="icon-wand"></uui-icon> Query builder</uui-button>
+						</div>
+<pre class="code-editor"><span>@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage</span><span>@{</span><span>    var site = Model.Root();</span><span>}</span><span>&lt;!DOCTYPE html&gt;</span><span>&lt;html lang="sv"&gt;</span><span>&lt;head&gt;</span><span>    &lt;meta charset="utf-8" /&gt;</span><span>    &lt;title&gt;@Model.Name | @site.Name&lt;/title&gt;</span><span>    &lt;link rel="stylesheet" href="/css/site.css" asp-append-version="true" /&gt;</span><span>    @await RenderSectionAsync("Head", required: false)</span><span>&lt;/head&gt;</span><span>&lt;body&gt;</span><span>    @await Html.PartialAsync("Navigation/MainNavigation")</span><span>    &lt;main id="main"&gt;</span><span>        @RenderBody()</span><span>    &lt;/main&gt;</span><span>    @await Html.PartialAsync("~/Views/Shared/_CookieConsent.cshtml")</span><span>    &lt;script src="/js/site.js" asp-append-version="true"&gt;&lt;/script&gt;</span><span>&lt;/body&gt;</span><span>&lt;/html&gt;</span></pre>
+					</uui-box>
+					<!-- Replace to here. -->
+				</div>
+
+				<div class="footer">
+					<uui-breadcrumbs>
+						<uui-breadcrumb-item href="#">Views</uui-breadcrumb-item>
+						<uui-breadcrumb-item href="#">Shared</uui-breadcrumb-item>
+						<uui-breadcrumb-item last-item>_Layout.cshtml</uui-breadcrumb-item>
+					</uui-breadcrumbs>
+					<div class="actions">
+						<uui-button look="primary" color="positive" label="Save">Save</uui-button>
+					</div>
+				</div>
+			</div>
+		</main>
+	</div>
+
+	<uui-toast-notification-container bottom-up class="toasts">
+		<uui-toast-notification color="positive" open>
+			<uui-toast-notification-layout headline="Saved" class="uui-text">
+				<div>_Layout.cshtml was saved.</div>
+			</uui-toast-notification-layout>
+		</uui-toast-notification>
+	</uui-toast-notification-container>
+</body>
+</html>
