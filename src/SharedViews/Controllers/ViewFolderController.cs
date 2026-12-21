@@ -2,6 +2,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using SharedViews.Dtos;
+using SharedViews.Helpers;
 using SharedViews.Services.Interfaces;
 using Umbraco.Cms.Api.Management.ViewModels.FileSystem;
 using Umbraco.Cms.Core;
@@ -36,7 +37,7 @@ public class ViewFolderController : SharedViewsControllerBase
 	{
 		Attempt<string?, ViewFileOperationStatus> attempt = await _viewFolderService.CreateFolderAsync(createViewModel.Name, createViewModel.Parent?.Path);
 		return attempt.Success
-			? CreatedAtPath((ViewFolderController controller) => nameof(ByPath), "/" + attempt.Result!.Replace(System.IO.Path.DirectorySeparatorChar, '/'))
+			? CreatedAtPath((ViewFolderController controller) => nameof(ByPath), ViewPath.VirtualOf(attempt.Result!))
 			: ViewFileOperationStatusResult(attempt.Status);
 	}
 
@@ -54,12 +55,12 @@ public class ViewFolderController : SharedViewsControllerBase
 
 	private static ViewFolderResponseModel Map(string path)
 	{
-		var names = path.Split(System.IO.Path.DirectorySeparatorChar);
+		var names = ViewPath.Names(path);
 		return new ViewFolderResponseModel
 		{
-			Path = "/" + string.Join('/', names),
+			Path = ViewPath.Virtual(names),
 			Name = names[^1],
-			Parent = names.Length > 1 ? new FileSystemFolderModel { Path = "/" + string.Join('/', names[..^1]) } : null,
+			Parent = names.Length > 1 ? new FileSystemFolderModel { Path = ViewPath.Virtual(names[..^1]) } : null,
 		};
 	}
 }

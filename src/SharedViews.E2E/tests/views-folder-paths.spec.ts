@@ -32,11 +32,11 @@ const siteViews = VIEWS_DIR.replaceAll('\\', '/');
 const answeredBeforeTheEndpoint = ['.', '..', 'Shared/a\0b'];
 
 for (const path of hiddenPaths) {
-	const [status, operationStatus] = isRefusedPath(path) ? [400, 'NotAllowed'] : [400, 'ParentNotFound'];
-	test(`R2: POST folder answers ${status} ${operationStatus} for the parent ${JSON.stringify(path)}, and file GET answers 404 NotFound`, async () => {
+	const operationStatus = isRefusedPath(path) ? 'NotAllowed' : 'ParentNotFound';
+	test(`R2: POST folder answers 400 ${operationStatus} for the parent ${JSON.stringify(path)}, and file GET answers 404 NotFound`, async () => {
 		const response = await apiPostFolder(page, 'Bypass', path);
 
-		expect(response.status()).toBe(status);
+		expect(response.status()).toBe(400);
 		expect(await response.json()).toMatchObject({ operationStatus });
 
 		const file = await apiGet(page, `${API}/${encodeURIComponent(path)}`);
@@ -48,7 +48,7 @@ for (const path of hiddenPaths) {
 	});
 }
 
-// GET and DELETE take two paths each: Partials/blockgrid shows the parser refuses it first, a link in Views that the walk is asked (the link exists on disk, only the walk hides it, on every OS).
+// GET and DELETE take two paths each: Partials/blockgrid shows the parser refuses it first, a link in Views that the walk is asked (the link exists on disk, only the walk hides it).
 let removeLink: (() => void) | undefined;
 test.describe('R2: a folder path the parser refuses, and a link only the walk hides', () => {
 	test.beforeAll(() => {

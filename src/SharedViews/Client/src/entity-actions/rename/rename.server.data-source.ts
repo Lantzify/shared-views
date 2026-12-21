@@ -39,7 +39,6 @@ export class SharedViewsRenameServerDataSource implements UmbRenameServerFileDat
 
 		peekIfViewNotFound(this.#host, this.#localize, error);
 
-		// A renamed file answers 201 with its new path as the resource identifier, which the client hands back as the data.
 		if (data && typeof data === 'string') {
 			return this.#detailDataSource.read(this.#serializer.toUnique(decodeURIComponent(data)));
 		}

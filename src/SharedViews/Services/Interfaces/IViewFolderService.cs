@@ -2,6 +2,7 @@ using Umbraco.Cms.Core;
 
 namespace SharedViews.Services.Interfaces;
 
+/// <summary>Creating and deleting a folder answer <see cref="ViewFileOperationStatus.NotAllowedInProductionMode"/> in Production mode, before any other check. Reading stays open.</summary>
 public interface IViewFolderService
 {
 	/// <summary>The real path of a visible folder under Views, or null when the path is not one (SPEC R2).</summary>

@@ -15,8 +15,8 @@ Opens from Settings › Templating › Views, right after Partial Views.
 |---|---|
 | Expanding Views | Lists every folder under `~/Views` except `Partials`, alphabetically. No files at the root. |
 | Expanding a folder | Its subfolders, then its `.cshtml` files, alphabetically. |
-| Views has nothing to show | Views has no expand arrow. Its "..." menu still offers Create › Folder. |
-| "..." on a folder | Create (New file, Folder), Delete folder (only when empty). |
+| Views has nothing to show | Views has no expand arrow. It has a single Create button (Folder), not a "..." menu. |
+| "..." on a folder | Create (New file, Folder), Delete folder (the server answers `NotEmpty` when anything is in it, as in R6). |
 | "..." on a file, or the workspace "..." | Rename, Delete. Rename keeps you in the editor, at the new URL. |
 | Create › New file | Opens the editor with an empty name and a blank file. Typing `Footer` saves as `Footer.cshtml`. |
 | Query builder | Opens the CMS's Query builder. "Submit" inserts the snippet at the cursor. |

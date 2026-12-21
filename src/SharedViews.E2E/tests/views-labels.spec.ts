@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expand, login, settingsUser, templatingMenu, treeItem } from './helpers';
+import { clickTreeAction, expand, login, settingsUser, templatingMenu, treeItem } from './helpers';
 
 const headers = { Authorization: 'Bearer [redacted]' };
 const USER_API = '/umbraco/management/api/v1/user';
@@ -56,9 +56,7 @@ test('S1 AC6: a Japanese user sees translated labels, not raw keys, in the Views
 	}
 
 	// Shared's Create chooser offers New file and Folder.
-	const shared = treeItem(page, 'Shared').first();
-	await shared.locator('#menu-item').first().hover({ force: true });
-	await shared.locator('umb-entity-actions-bundle').first().locator('uui-button[label]').first().click();
+	await clickTreeAction(page, 'Shared', '新規作成');
 	const options = page.locator('umb-entity-create-option-action-list-modal umb-ref-item');
 	await expect(options).toHaveCount(2);
 	const names = await options.evaluateAll((els) => els.map((e) => e.getAttribute('name')));

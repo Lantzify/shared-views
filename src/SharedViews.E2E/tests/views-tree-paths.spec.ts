@@ -16,7 +16,7 @@ test.afterAll(() => page.context().close());
 
 const getAsAdmin = (path: string) => apiGetAs(page, path, admin);
 
-// Each tree endpoint takes two cases: Partials/blockgrid is refused by the parser, and the junction test below shows the walk is asked (a link exists on disk and only the walk hides it, on every OS).
+// Each tree endpoint takes two cases: Partials/blockgrid is refused by the parser, and the junction test below shows the walk is asked (a link exists on disk and only the walk hides it).
 const refused = 'Partials/blockgrid';
 
 test('R2: tree ancestors and siblings answer 404 for a path the parser refuses', async () => {

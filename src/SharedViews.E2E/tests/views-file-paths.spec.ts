@@ -19,7 +19,7 @@ test.afterAll(async () => {
 
 const siteViews = VIEWS_DIR.replaceAll('\\', '/');
 
-// Each endpoint here takes two cases: Partials/nav.cshtml is refused by ViewPath.Parse (GET hides that as a 404, the others answer 400), and a link in Views shows the walk is asked, since the link exists on disk and only the walk hides it (on every OS).
+// Each endpoint here takes two cases: Partials/nav.cshtml is refused by ViewPath.Parse (GET hides that as a 404, the others answer 400), and a link in Views shows the walk is asked, since the link exists on disk and only the walk hides it.
 let removeLink: (() => void) | undefined;
 test.describe('R2: a path the parser refuses, and a link only the walk hides', () => {
 	test.beforeAll(() => {
@@ -68,46 +68,47 @@ test.describe('R2: a path the parser refuses, and a link only the walk hides', (
 });
 
 // A name is one name: anything that reaches another folder, or names a stream or a drive, is refused whatever the parent.
-const badNames = [
-	'../Partials/Bypass.cshtml',
-	'..\\Partials\\Bypass.cshtml',
-	'Partials/Bypass.cshtml',
-	'../Bypass.cshtml',
-	'..',
-	'.',
-	'',
-	' ',
-	'/Bypass.cshtml',
-	'\\Bypass.cshtml',
-	'a/Bypass.cshtml',
-	'a\\Bypass.cshtml',
-	'C:/Bypass.cshtml',
-	'C:Bypass.cshtml',
-	'Bypass.cshtml:stream',
-	'Bypass.cshtml::$DATA',
-	'Bypass.cshtml.',
-	'Bypass.cshtml ',
-	'Bypass.cshtml/',
-	'Bypass.cshtml\0',
-	'Bypass.txt',
-	'Bypass',
-	`${siteViews}/Bypass.cshtml`,
+const badNames: [string, string][] = [
+	['../Partials/Bypass.cshtml', 'InvalidName'],
+	['..\\Partials\\Bypass.cshtml', 'InvalidName'],
+	['Partials/Bypass.cshtml', 'InvalidName'],
+	['../Bypass.cshtml', 'InvalidName'],
+	['..', 'InvalidName'],
+	['.', 'InvalidName'],
+	['', 'InvalidName'],
+	[' ', 'InvalidName'],
+	['/Bypass.cshtml', 'InvalidName'],
+	['\\Bypass.cshtml', 'InvalidName'],
+	['a/Bypass.cshtml', 'InvalidName'],
+	['a\\Bypass.cshtml', 'InvalidName'],
+	['C:/Bypass.cshtml', 'InvalidName'],
+	['C:Bypass.cshtml', 'InvalidName'],
+	['Bypass.cshtml:stream', 'InvalidName'],
+	['Bypass.cshtml::$DATA', 'InvalidName'],
+	['Bypass.cshtml.', 'InvalidName'],
+	['Bypass.cshtml ', 'InvalidName'],
+	['Bypass.cshtml/', 'InvalidName'],
+	['Bypass.cshtml\0', 'InvalidName'],
+	['Bypass.txt', 'InvalidFileExtension'],
+	['Bypass', 'InvalidFileExtension'],
+	['Partials', 'InvalidFileExtension'],
+	[`${siteViews}/Bypass.cshtml`, 'InvalidName'],
 ];
 
-for (const name of badNames) {
+for (const [name, operationStatus] of badNames) {
 	test(`R2: POST answers 400 for the name ${JSON.stringify(name)}`, async () => {
 		const response = await apiPost(page, name, 'Shared', 'created');
 		expect(response.status()).toBe(400);
-		expect(await response.json()).toMatchObject({ operationStatus: expect.stringMatching(/^(InvalidName|InvalidFileExtension)$/) });
+		expect(await response.json()).toMatchObject({ operationStatus });
 	});
 }
 
 // Rename shares the name check with create, so two names show it asks: one that is not one name, one that is not a view.
-for (const name of ['../Partials/Bypass.cshtml', 'Bypass.txt']) {
+for (const [name, operationStatus] of [['../Partials/Bypass.cshtml', 'InvalidName'], ['Bypass.txt', 'InvalidFileExtension']] as const) {
 	test(`R2: rename answers 400 for the new name ${JSON.stringify(name)}`, async () => {
 		const response = await apiRename(page, 'Shared/Error.cshtml', name);
 		expect(response.status()).toBe(400);
-		expect(await response.json()).toMatchObject({ operationStatus: expect.stringMatching(/^(InvalidName|InvalidFileExtension)$/) });
+		expect(await response.json()).toMatchObject({ operationStatus });
 	});
 }
 

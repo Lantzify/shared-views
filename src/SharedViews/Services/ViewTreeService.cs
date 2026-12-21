@@ -86,7 +86,7 @@ internal sealed class ViewTreeService : FileSystemTreeServiceBase, IViewTreeServ
 			return [];
 		}
 
-		var names = Names(visible);
+		var names = ViewPath.Names(visible);
 		var items = Listing(Join(names[..^1]));
 		var position = Array.FindIndex(items, i => Path.GetFileName(i.Path) == names[^1]);
 		// Unchecked int arithmetic on purpose: the base wraps the same way, so extreme windows must too.
@@ -152,14 +152,14 @@ internal sealed class ViewTreeService : FileSystemTreeServiceBase, IViewTreeServ
 
 	private FileSystemTreeItemPresentationModel Map(string entry, bool isFolder)
 	{
-		var names = Names(entry);
+		var names = ViewPath.Names(entry);
 		return new FileSystemTreeItemPresentationModel
 		{
-			Path = Virtual(names),
+			Path = ViewPath.Virtual(names),
 			Name = names[^1],
 			HasChildren = isFolder && HasChildren(Join(names)),
 			IsFolder = isFolder,
-			Parent = names.Length > 1 ? new FileSystemFolderModel { Path = Virtual(names[..^1]) } : null,
+			Parent = names.Length > 1 ? new FileSystemFolderModel { Path = ViewPath.Virtual(names[..^1]) } : null,
 		};
 	}
 
@@ -168,15 +168,11 @@ internal sealed class ViewTreeService : FileSystemTreeServiceBase, IViewTreeServ
 		foreach (var model in models.Where(m => m.IsFolder))
 		{
 			// The path is made of listed names, so it needs no walk.
-			model.HasChildren = HasChildren(Join(Names(model.Path)));
+			model.HasChildren = HasChildren(Join(ViewPath.Names(model.Path)));
 		}
 
 		return models;
 	}
 
 	private bool HasChildren(string folder) => Entries(folder).Any();
-
-	private static string[] Names(string path) => path.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
-
-	private static string Virtual(IEnumerable<string> names) => "/" + string.Join('/', names);
 }

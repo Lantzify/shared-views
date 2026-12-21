@@ -91,7 +91,7 @@ What each task built and how its review went, newest last. A task's commit has i
   - `S4 AC3: Delete folder on the empty Shared/EditorTemplates, once confirmed, removes it from the tree` and `S4 AC3: DELETE folder answers 200 and removes the empty folder`
   - `S4 AC4: DELETE folder on Shared, which holds _Layout.cshtml, answers 400 NotEmpty and Shared stays`
   - `S4 AC5: creating partials, Partials and PARTIALS at the Views root answers 400 NotAllowed and creates nothing`
-  - `S1 AC6` now also reads "新しいファイル" in Shared's Create chooser and the root's Create button.
+  - `S1 AC6` now also reads "新しいファイル" in Shared's Create chooser, and checks the root's single Create button for a translated label.
   - `views-folder-paths.spec.ts`: 85 bad paths × POST folder parent; 2 paths × GET and × DELETE (one, `Partials.`, only the walk can refuse); 23 bad names × 2 parents.
 - **Review:** PASS in round 7.
   - Round 1: the DELETE folder cases couldn't catch a missing walk; three POST cases accepted any error; the labels test read with no wait.
@@ -127,3 +127,16 @@ What each task built and how its review went, newest last. A task's commit has i
 - **Shortcuts kept:** S5 AC1 checks only that no action shows, with no positive control (none within reach); the CMS tag is found by `umb-workspace-footer uui-tag`, since the CMS gives it no accessible name.
 - **For the whole-feature review's first fix round (user):** `views-production.spec.ts:96` should clear a leftover `Shared/ProductionEmpty` from a stopped run; `:74` should wait for the footer tag before checking there's no Save button.
 - **Nits:** `package.json:8`: a full run is `npm test` plus `npm run test:production`, and nothing says so; `IsProductionMode` is in both `ViewFileService.cs:40` and `ViewFolderService.cs:22`; the XML docs in `IViewFileService.cs:10-22` and `IViewFolderService` don't list `NotAllowedInProductionMode`; `entity-actions/manifests.ts:11` comment restates the code.
+
+## Whole-feature review
+
+- **Built:** a refactor and doc pass with no behaviour change except one the user approved. One path conversion (`ViewPath.Names`, `Slashes`, `Virtual`, `VirtualOf`), one name rule (`ViewPath.IsName`), one Production check (`Extensions/RuntimeSettingsExtensions.cs`), one resolve guard (`Services/ViewGuards.cs`, returning an Attempt), delete auditing through `AuditPathAsync`. The folder workspace moved to `tree/folder/workspace/`. `ARCHITECTURE.md`, `SPEC.md`, `STORIES.md` (S1 AC6, S5 AC1 wording), `PLAN.md` (T4, T6 wording), `README.md` (what it does, how to run all tests) and the XML docs match the code. Every task's logged nits applied, except where untrue. T6's two items: a leftover `Shared/ProductionEmpty` is cleared, and the "no Save" check waits for the footer.
+- **Tests:** none new beyond one case: `['Partials', 'InvalidFileExtension']`, and every bad name now pins its exact status. S2 AC6 checks the `var selection = …;` lines against the query the modal showed. 68 Playwright tests written, run as 227 cases (85 bad paths × 1 endpoint, 2 cases × each of 11 other endpoints, 24 file names, 25 folder names, 51 single tests and small lists); Production suite 6; 43 NUnit.
+- **Review:** PASS in round 5.
+  - Round 1: path conversion written five times; Production check, resolve guard, audit and name rule repeated across services; stale docs.
+  - Round 2: the Production extension method sat outside `SharedViews.Extensions`; name labels not pinned.
+  - Round 3: the `Partials` label pinned by no test.
+  - Round 4 (rethink): all rounds rechecked; full review passed.
+- **Shortcuts kept:** S2 AC6 waits for the query block to contain `Umbraco.` (the CMS has no "query done" hook).
+- **Edge cases left as they are (user):** a hand-made junction named like a `.cshtml` file makes creating that name answer 500 instead of `AlreadyExists`; a direct API create with `Footer` answers `InvalidFileExtension`, while SPEC R3's ".cshtml added" is the backoffice's doing.
+- **Nits left:** `folder.server.data-source.ts:43-47` `read()` drops `parentUnique` (CMS sets it; nothing reads it); the path/name/parent shape built in `ViewFileController.cs:100-110`, `ViewFolderController.cs:56-65` and `ViewTreeService.cs:153-164`; `ViewTreeService.cs:31-32` repeats `Visible`'s check; `views-labels.spec.ts:18-33` repeats `clickTreeAction`'s hover; the folder editor's rename-guard message is English only (copied from the CMS, never shown in 17.3); S2 AC6 doesn't check the snippet's `<ul>`/foreach tail.

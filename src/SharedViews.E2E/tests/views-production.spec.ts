@@ -27,8 +27,9 @@ const EMPTY_FOLDER = join(SHARED, 'ProductionEmpty');
 let snapshot: ReturnType<typeof snapshotViews>;
 let folders: string[];
 
-// A write the site fails to refuse would change Views, so each test puts it back as it was.
+// A folder a stopped run left behind is cleared before the snapshot. A write the site fails to refuse would change Views, so each test puts it back as it was.
 test.beforeEach(() => {
+	rmSync(EMPTY_FOLDER, { recursive: true, force: true });
 	snapshot = snapshotViews();
 	folders = viewsFolders();
 });
@@ -49,7 +50,7 @@ async function openLayout(page: Page) {
 	await expectEditorToContain(page, 'Shared Views demo');
 }
 
-test('S5 AC1: the "..." menus on Views, Shared and _Layout.cshtml offer no Create, Rename or Delete', async ({ page }) => {
+test('S5 AC1: the actions on Views, Shared and _Layout.cshtml offer no Create, Rename or Delete', async ({ page }) => {
 	await login(page, admin);
 	await openSettings(page);
 	await expand(treeItem(page, 'Views'));
@@ -71,6 +72,7 @@ test('S5 AC2: the code editor of Shared/_Layout.cshtml is read-only and has no S
 	await page.locator('umb-code-editor .view-lines').click();
 	await page.keyboard.type('typed');
 	await expect(page.locator('umb-code-editor .view-lines')).not.toContainText('typed');
+	await expect(page.locator('umb-workspace-footer uui-tag')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0);
 });
 

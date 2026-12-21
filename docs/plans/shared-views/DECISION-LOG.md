@@ -346,3 +346,17 @@
 - **Why:** The Production site (`dotnet run -c Release` with `Umbraco__CMS__Runtime__Mode=Production` and the overrides Umbraco's Production validators require) can't run beside the Development site: they share the SQLite database and the port. `playwright.production.config.ts` spreads the base config, runs only `views-production.spec.ts` after the main suite, and still runs `clean-db.ts` first. `npm run test:production` runs it.
 - **Dropped:** A second project in one config.
 - **Evidence:** `src/SharedViews.E2E/playwright.production.config.ts`, `package.json` `test:production`
+
+## 2026-12-21: The Views root has a single Create button, never a "..." menu
+
+- **Decided by:** agent
+- **Replaces:** 2026-12-21: Create sits on folders only, so the Views root has no "..." menu until T5
+- **Why:** T5 gave the root Create › Folder, its only action, and CMS 17.3 renders a lone action as a button with no "..." menu (`entity-actions-bundle.element.js` `#renderMore`). The root never gets a menu; Partial Views' root has one only because it also has Reload.
+- **Evidence:** `src/SharedViews/Client/src/entity-actions/manifests.ts`, `views-labels.spec.ts` (root: 0 menu entries), `views-folders.spec.ts` "R8"
+
+## 2026-12-21: One name rule, so two odd file names change status
+
+- **Decided by:** user
+- **Why:** The whole-feature review merged the file and folder "one name" rules into `ViewPath.IsName`. A file name ending in a dot or space now answers `InvalidName` (was `InvalidFileExtension`), and a file named `Partials` answers `InvalidFileExtension` (was `InvalidName`). Both still answer 400 and write nothing. Only direct API calls see it: the backoffice appends `.cshtml` first. The CMS answers `InvalidFileExtension` for all three, so neither set matched it exactly. The labels are now pinned per name.
+- **Dropped:** Keeping a separate file-name rule to restore the old labels.
+- **Evidence:** `src/SharedViews/Helpers/ViewPath.cs` (`IsName`), `ViewFileService.cs` (`NameStatus`), `views-file-paths.spec.ts` `badNames`

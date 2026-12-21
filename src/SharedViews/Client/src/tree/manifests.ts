@@ -8,8 +8,10 @@ import {
 	SHARED_VIEWS_TREE_ALIAS,
 	SHARED_VIEWS_TREE_REPOSITORY_ALIAS,
 } from './constants.js';
+import { manifests as folderWorkspaceManifests } from './folder/workspace/manifests.js';
 
 export const manifests: Array<UmbExtensionManifest> = [
+	...folderWorkspaceManifests,
 	{
 		type: 'repository',
 		alias: SHARED_VIEWS_TREE_REPOSITORY_ALIAS,

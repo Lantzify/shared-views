@@ -1,6 +1,6 @@
-import { SHARED_VIEWS_FOLDER_ENTITY_TYPE } from '../entity.js';
-import { SHARED_VIEWS_FOLDER_REPOSITORY_ALIAS } from '../repository/constants.js';
-import type { SharedViewsFolderRepository } from '../repository/folder.repository.js';
+import { SHARED_VIEWS_FOLDER_ENTITY_TYPE } from '../../../entity.js';
+import { SHARED_VIEWS_FOLDER_REPOSITORY_ALIAS } from '../../../repository/constants.js';
+import type { SharedViewsFolderRepository } from '../../../repository/folder.repository.js';
 import { SHARED_VIEWS_FOLDER_WORKSPACE_ALIAS } from './constants.js';
 import { SharedViewsFolderWorkspaceEditorElement } from './folder-workspace-editor.element.js';
 import type { UmbControllerHost } from '@umbraco-cms/backoffice/controller-api';

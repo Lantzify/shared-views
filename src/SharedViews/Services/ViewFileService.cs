@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using SharedViews.Extensions;
 using SharedViews.Helpers;
 using SharedViews.Models;
 using SharedViews.Notifications;
@@ -25,6 +26,7 @@ internal sealed class ViewFileService : FileServiceOperationBase<ViewFileReposit
 		ILoggerFactory loggerFactory,
 		IEventMessagesFactory eventMessagesFactory,
 		ViewFileRepository repository,
+		// The CMS base requires this logger type (FileServiceOperationBase, 17.3.0), whatever the service.
 		ILogger<StylesheetService> logger,
 		IUserIdKeyResolver userIdKeyResolver,
 		IAuditService auditService,
@@ -36,8 +38,6 @@ internal sealed class ViewFileService : FileServiceOperationBase<ViewFileReposit
 		_auditService = auditService;
 		_runtimeSettings = runtimeSettings;
 	}
-
-	private bool IsProductionMode => _runtimeSettings.Value.Mode == RuntimeMode.Production;
 
 	protected override string[] AllowedFileExtensions { get; } = [".cshtml"];
 
@@ -75,133 +75,135 @@ internal sealed class ViewFileService : FileServiceOperationBase<ViewFileReposit
 
 	public async Task<Attempt<ViewFile?, ViewFileOperationStatus>> UpdateFileAsync(string path, string content, Guid userKey)
 	{
-		if (IsProductionMode)
+		if (_runtimeSettings.IsProduction())
 		{
-			return Attempt.FailWithStatus<ViewFile?, ViewFileOperationStatus>(ViewFileOperationStatus.NotAllowedInProductionMode, null);
-		}
-
-		if (ViewPath.Parse(path) is null)
-		{
-			return Attempt.FailWithStatus<ViewFile?, ViewFileOperationStatus>(ViewFileOperationStatus.NotAllowed, null);
+			return Failed(ViewFileOperationStatus.NotAllowedInProductionMode);
 		}
 
 		// A well-formed path that names no listed file answers the same whether the file is gone, a link or in Partials, so a write reveals nothing.
-		if (_viewTreeService.ResolveFile(path) is not { } real)
+		Attempt<string?, ViewFileOperationStatus> resolved = ViewGuards.Resolve(path, _viewTreeService.ResolveFile);
+		if (!resolved.Success)
 		{
-			return Attempt.FailWithStatus<ViewFile?, ViewFileOperationStatus>(ViewFileOperationStatus.NotFound, null);
+			return Failed(resolved.Status);
 		}
 
+		var real = resolved.Result!;
+
 		Attempt<ViewFile?, ViewFileOperationStatus> result = await HandleUpdateAsync(real, content, userKey);
-		return await AuditPathAsync(result, AuditType.Save, userKey, Slashes(real));
+		if (result.Success)
+		{
+			await AuditPathAsync(AuditType.Save, userKey, ViewPath.Slashes(real));
+		}
+
+		return result;
 	}
 
 	public async Task<Attempt<ViewFile?, ViewFileOperationStatus>> CreateFileAsync(string name, string? parentPath, string content, Guid userKey)
 	{
-		if (IsProductionMode)
+		if (_runtimeSettings.IsProduction())
 		{
-			return Attempt.FailWithStatus<ViewFile?, ViewFileOperationStatus>(ViewFileOperationStatus.NotAllowedInProductionMode, null);
+			return Failed(ViewFileOperationStatus.NotAllowedInProductionMode);
 		}
 
 		// Files never sit at the Views root (SPEC R8), and a parent the path rule refuses is not allowed either.
 		if (ViewPath.Parse(parentPath) is not { Length: > 0 })
 		{
-			return Attempt.FailWithStatus<ViewFile?, ViewFileOperationStatus>(ViewFileOperationStatus.NotAllowed, null);
+			return Failed(ViewFileOperationStatus.NotAllowed);
 		}
 
 		if (NameStatus(name) is { } nameStatus)
 		{
-			return Attempt.FailWithStatus<ViewFile?, ViewFileOperationStatus>(nameStatus, null);
+			return Failed(nameStatus);
 		}
 
 		if (_viewTreeService.ResolveFolder(parentPath!) is not { } parent)
 		{
-			return Attempt.FailWithStatus<ViewFile?, ViewFileOperationStatus>(ViewFileOperationStatus.ParentNotFound, null);
+			return Failed(ViewFileOperationStatus.ParentNotFound);
 		}
 
 		// The file system's own check follows the platform's casing, so the walk answers for names that differ only in case (SPEC R4).
 		if (_viewTreeService.IsVisible(Path.Join(parent, name)))
 		{
-			return Attempt.FailWithStatus<ViewFile?, ViewFileOperationStatus>(ViewFileOperationStatus.AlreadyExists, null);
+			return Failed(ViewFileOperationStatus.AlreadyExists);
 		}
 
 		Attempt<ViewFile?, ViewFileOperationStatus> result = await HandleCreateAsync(name, parent, content, userKey);
-		return await AuditPathAsync(result, AuditType.Save, userKey, result.Result is { } created ? Slashes(created.Path) : string.Empty);
+		if (result.Success)
+		{
+			await AuditPathAsync(AuditType.Save, userKey, ViewPath.Slashes(result.Result!.Path));
+		}
+
+		return result;
 	}
 
 	public async Task<Attempt<ViewFile?, ViewFileOperationStatus>> RenameFileAsync(string path, string newName, Guid userKey)
 	{
-		if (IsProductionMode)
+		if (_runtimeSettings.IsProduction())
 		{
-			return Attempt.FailWithStatus<ViewFile?, ViewFileOperationStatus>(ViewFileOperationStatus.NotAllowedInProductionMode, null);
+			return Failed(ViewFileOperationStatus.NotAllowedInProductionMode);
 		}
 
-		if (ViewPath.Parse(path) is null)
+		Attempt<string?, ViewFileOperationStatus> resolved = ViewGuards.Resolve(path, _viewTreeService.ResolveFile);
+		if (!resolved.Success)
 		{
-			return Attempt.FailWithStatus<ViewFile?, ViewFileOperationStatus>(ViewFileOperationStatus.NotAllowed, null);
+			return Failed(resolved.Status);
 		}
 
-		if (_viewTreeService.ResolveFile(path) is not { } real)
-		{
-			return Attempt.FailWithStatus<ViewFile?, ViewFileOperationStatus>(ViewFileOperationStatus.NotFound, null);
-		}
+		var real = resolved.Result!;
 
 		if (NameStatus(newName) is { } nameStatus)
 		{
-			return Attempt.FailWithStatus<ViewFile?, ViewFileOperationStatus>(nameStatus, null);
+			return Failed(nameStatus);
 		}
 
 		if (_viewTreeService.IsVisible(Path.Join(Path.GetDirectoryName(real), newName)))
 		{
-			return Attempt.FailWithStatus<ViewFile?, ViewFileOperationStatus>(ViewFileOperationStatus.AlreadyExists, null);
+			return Failed(ViewFileOperationStatus.AlreadyExists);
 		}
 
 		Attempt<ViewFile?, ViewFileOperationStatus> result = await HandleRenameAsync(real, newName, userKey);
-		return await AuditPathAsync(result, AuditType.Save, userKey, $"{Slashes(real)} -> {(result.Result is { } renamed ? Slashes(renamed.Path) : string.Empty)}");
+		if (result.Success)
+		{
+			await AuditPathAsync(AuditType.Save, userKey, $"{ViewPath.Slashes(real)} -> {ViewPath.Slashes(result.Result!.Path)}");
+		}
+
+		return result;
 	}
 
 	public async Task<ViewFileOperationStatus> DeleteFileAsync(string path, Guid userKey)
 	{
-		if (IsProductionMode)
+		if (_runtimeSettings.IsProduction())
 		{
 			return ViewFileOperationStatus.NotAllowedInProductionMode;
 		}
 
-		if (ViewPath.Parse(path) is null)
+		Attempt<string?, ViewFileOperationStatus> resolved = ViewGuards.Resolve(path, _viewTreeService.ResolveFile);
+		if (!resolved.Success)
 		{
-			return ViewFileOperationStatus.NotAllowed;
+			return resolved.Status;
 		}
 
-		if (_viewTreeService.ResolveFile(path) is not { } real)
-		{
-			return ViewFileOperationStatus.NotFound;
-		}
+		var real = resolved.Result!;
 
 		ViewFileOperationStatus status = await HandleDeleteAsync(real, userKey);
 		if (status == ViewFileOperationStatus.Success)
 		{
-			await _auditService.AddAsync(AuditType.Delete, userKey, -1, EntityType, comment: Slashes(real));
+			await AuditPathAsync(AuditType.Delete, userKey, ViewPath.Slashes(real));
 		}
 
 		return status;
 	}
 
+	private static Attempt<ViewFile?, ViewFileOperationStatus> Failed(ViewFileOperationStatus status) =>
+		Attempt.FailWithStatus<ViewFile?, ViewFileOperationStatus>(status, null);
+
 	// Checked before the name is looked up, so a refusal never depends on what is on disk: an existing notes.txt is no reason to say AlreadyExists.
-	// A valid name is one that ViewPath.Parse reads as one name and nothing else: no separator, no dot segment, no stream, no drive.
 	private static ViewFileOperationStatus? NameStatus(string name) =>
-		ViewPath.Parse(name) is not [var single] || single != name ? ViewFileOperationStatus.InvalidName
+		!ViewPath.IsName(name) ? ViewFileOperationStatus.InvalidName
 		: !ViewPath.IsViewFile(name) ? ViewFileOperationStatus.InvalidFileExtension
 		: null;
 
-	private static string Slashes(string path) => path.Replace(Path.DirectorySeparatorChar, '/');
-
 	// The base's audit entry names no file, so a second one carries the path (SPEC R7).
-	private async Task<Attempt<ViewFile?, ViewFileOperationStatus>> AuditPathAsync(Attempt<ViewFile?, ViewFileOperationStatus> result, AuditType type, Guid userKey, string comment)
-	{
-		if (result.Success)
-		{
-			await _auditService.AddAsync(type, userKey, -1, EntityType, comment: comment);
-		}
-
-		return result;
-	}
+	private Task AuditPathAsync(AuditType type, Guid userKey, string comment) =>
+		_auditService.AddAsync(type, userKey, -1, EntityType, comment: comment);
 }

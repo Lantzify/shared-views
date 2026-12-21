@@ -47,7 +47,6 @@ export class SharedViewsDetailServerDataSource implements UmbDetailDataSource<Sh
 			}),
 		);
 
-		// A created file answers 201 with its path as the resource identifier, which the client hands back as the data.
 		if (data && typeof data === 'string') {
 			return this.read(this.#serializer.toUnique(decodeURIComponent(data)));
 		}

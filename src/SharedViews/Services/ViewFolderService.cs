@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using SharedViews.Extensions;
 using SharedViews.Helpers;
 using SharedViews.Services.Interfaces;
 using Umbraco.Cms.Core;
@@ -19,14 +20,12 @@ internal sealed class ViewFolderService : IViewFolderService
 		_runtimeSettings = runtimeSettings;
 	}
 
-	private bool IsProductionMode => _runtimeSettings.Value.Mode == RuntimeMode.Production;
-
-	// Only a path the tree service resolved reaches the repository, so only names it listed are ever opened.
+	// Built by the tree service from the names it listed, so the caller's spelling is never echoed back.
 	public Task<string?> GetFolderAsync(string path) => Task.FromResult(_viewTreeService.ResolveFolder(path));
 
 	public Task<Attempt<string?, ViewFileOperationStatus>> CreateFolderAsync(string name, string? parentPath)
 	{
-		if (IsProductionMode)
+		if (_runtimeSettings.IsProduction())
 		{
 			return Task.FromResult(Failed(ViewFileOperationStatus.NotAllowedInProductionMode));
 		}
@@ -42,7 +41,7 @@ internal sealed class ViewFolderService : IViewFolderService
 			return Task.FromResult(Failed(ViewFileOperationStatus.NotAllowed));
 		}
 
-		if (!IsFolderName(name))
+		if (!ViewPath.IsName(name))
 		{
 			return Task.FromResult(Failed(ViewFileOperationStatus.InvalidName));
 		}
@@ -66,20 +65,18 @@ internal sealed class ViewFolderService : IViewFolderService
 
 	public Task<ViewFileOperationStatus> DeleteFolderAsync(string path)
 	{
-		if (IsProductionMode)
+		if (_runtimeSettings.IsProduction())
 		{
 			return Task.FromResult(ViewFileOperationStatus.NotAllowedInProductionMode);
 		}
 
-		if (ViewPath.Parse(path) is null)
+		Attempt<string?, ViewFileOperationStatus> resolved = ViewGuards.Resolve(path, _viewTreeService.ResolveFolder);
+		if (!resolved.Success)
 		{
-			return Task.FromResult(ViewFileOperationStatus.NotAllowed);
+			return Task.FromResult(resolved.Status);
 		}
 
-		if (_viewTreeService.ResolveFolder(path) is not { } real)
-		{
-			return Task.FromResult(ViewFileOperationStatus.NotFound);
-		}
+		var real = resolved.Result!;
 
 		// Anything on disk counts, as in the CMS, so a folder holding only a file the tree hides is not deleted from under it.
 		if (_repository.FolderHasContent(real))
@@ -93,8 +90,4 @@ internal sealed class ViewFolderService : IViewFolderService
 
 	private static Attempt<string?, ViewFileOperationStatus> Failed(ViewFileOperationStatus status) =>
 		Attempt.FailWithStatus<string?, ViewFileOperationStatus>(status, null);
-
-	// One name and nothing else, as ViewPath.Parse reads it under a folder that isn't Partials. Windows drops a trailing dot or space, so such a folder would not have the name asked for.
-	private static bool IsFolderName(string name) =>
-		ViewPath.Parse($"_/{name}") is ["_", var single] && single == name && !name.EndsWith('.') && !name.EndsWith(' ');
 }

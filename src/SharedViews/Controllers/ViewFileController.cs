@@ -2,6 +2,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using SharedViews.Dtos;
+using SharedViews.Helpers;
 using SharedViews.Models;
 using SharedViews.Services.Interfaces;
 using Umbraco.Cms.Api.Management.ViewModels.FileSystem;
@@ -94,16 +95,16 @@ public class ViewFileController : SharedViewsControllerBase
 		return status == ViewFileOperationStatus.Success ? Ok() : ViewFileOperationStatusResult(status);
 	}
 
-	private static string VirtualPath(ViewFile file) => "/" + file.Path.Replace(System.IO.Path.DirectorySeparatorChar, '/');
+	private static string VirtualPath(ViewFile file) => ViewPath.VirtualOf(file.Path);
 
 	private static ViewFileResponseModel Map(ViewFile file)
 	{
-		var names = file.Path.Split(System.IO.Path.DirectorySeparatorChar);
+		var names = ViewPath.Names(file.Path);
 		return new ViewFileResponseModel
 		{
-			Path = "/" + string.Join('/', names),
+			Path = ViewPath.Virtual(names),
 			Name = names[^1],
-			Parent = new FileSystemFolderModel { Path = "/" + string.Join('/', names[..^1]) },
+			Parent = new FileSystemFolderModel { Path = ViewPath.Virtual(names[..^1]) },
 			Content = file.Content ?? string.Empty,
 		};
 	}

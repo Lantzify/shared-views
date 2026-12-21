@@ -3,6 +3,7 @@ using Umbraco.Cms.Core;
 
 namespace SharedViews.Services.Interfaces;
 
+/// <summary>Every write answers <see cref="ViewFileOperationStatus.NotAllowedInProductionMode"/> in Production mode, before any other check. Reads stay open.</summary>
 public interface IViewFileService
 {
 	/// <summary>The file at a path as the caller wrote it, or null when the path is not a visible .cshtml file (SPEC R2).</summary>

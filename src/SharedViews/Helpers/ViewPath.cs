@@ -24,6 +24,22 @@ internal static class ViewPath
 		return names.Any(IsRefusedName) || (names.Length > 0 && IsPartials(names[0])) ? null : names;
 	}
 
+	/// <summary>One name and nothing else, as <see cref="Parse"/> reads it under a folder that isn't Partials. Windows drops a trailing dot or space, so such a name would not be the name asked for.</summary>
+	public static bool IsName(string name) =>
+		Parse($"_/{name}") is ["_", var single] && single == name && !name.EndsWith('.') && !name.EndsWith(' ');
+
+	/// <summary>The names of a real path (the file system's separators) or an API path.</summary>
+	public static string[] Names(string path) => path.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
+
+	/// <summary>A real path in the API's form without the leading slash, as the audit log writes it.</summary>
+	public static string Slashes(string path) => string.Join('/', Names(path));
+
+	/// <summary>Names in the API's form, <c>/a/b</c>.</summary>
+	public static string Virtual(IEnumerable<string> names) => "/" + string.Join('/', names);
+
+	/// <summary>A real path in the API's form, <c>/a/b</c>.</summary>
+	public static string VirtualOf(string path) => Virtual(Names(path));
+
 	public static bool IsPartials(string name) => name.Equals(PartialsFolder, StringComparison.OrdinalIgnoreCase);
 
 	public static bool IsViewFile(string name) => name.EndsWith(".cshtml", StringComparison.OrdinalIgnoreCase);

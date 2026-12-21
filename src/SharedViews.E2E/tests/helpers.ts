@@ -194,11 +194,11 @@ export const hiddenPaths = [
 	'Shared/notes.txt',
 ];
 
-// A link in Views to a folder outside it that holds secret.cshtml. A plain existence check finds both, but the walk never lists them, on every OS.
+// A link in Views to a folder outside it that holds secret.cshtml. A plain existence check finds both, but the walk never lists them.
 export const LINK = 'LinkHidden';
 export const LINK_FILE = `${LINK}/secret.cshtml`;
 
-// Links name in Views to target, or to a new folder outside Views that holds secret.cshtml. Returns the function that removes the link and that folder.
+// With no target, the link points at a new folder outside Views that holds secret.cshtml. The returned function removes the link and that folder.
 // A link a stopped run left behind is cleared first. rmdir takes the link itself, never what it points at.
 export function createLink(name = LINK, target?: string) {
 	const link = join(VIEWS_DIR, name);
@@ -253,7 +253,7 @@ export function isRefusedPath(path: string) {
 
 // The Management API has no audit log endpoint for files, so these read umbracoLog from the demo site's database.
 // Only the entries a view operation adds on top of the base's own, which carry the path as their comment.
-function withLog<T>(read: (db: DatabaseSync) => T) {
+export function withLog<T>(read: (db: DatabaseSync) => T) {
 	const db = new DatabaseSync(join(VIEWS_DIR, '../umbraco/Data/Umbraco.sqlite.db'), { readOnly: true });
 	try {
 		return read(db);

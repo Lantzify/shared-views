@@ -44,7 +44,7 @@ As a developer maintaining a client site, I want to find `Views/Shared` and the 
 
 - **AC6** Translated labels\
   Given a backoffice user with Japanese as their language\
-  When they open Settings › Templating and the Views "..." menu\
+  When they open Settings › Templating and look at the actions on Views, a folder and a file\
   Then every label from the package shows text, not a raw key
 
 - **AC7** Big folder\
@@ -203,7 +203,7 @@ As a developer looking at a site in Production mode, I want Views locked the sam
 
 - **AC1** No actions\
   Given `Umbraco:CMS:Runtime:Mode` is `Production`\
-  When the user opens the "..." menu on Views, a folder and a file\
+  When the user looks at the actions on Views, a folder and a file\
   Then none offers Create, Rename or Delete
 
 - **AC2** Read-only editor\

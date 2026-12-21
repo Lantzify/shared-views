@@ -8,7 +8,9 @@ Settings only lists Templates and Partial Views. Everything else under `Views`, 
 
 - Lists every folder under `~/Views` except `Partials`, with its `.cshtml` files.
 - Opens a file in the same code editor Partial Views use.
-- Saves to disk and adds an audit log entry with the user and the path.
+- Creates files and folders (Create > New file, Create > Folder), renames and deletes files, and deletes empty folders. A folder that holds anything is refused, as in Partial Views.
+- Saves to disk.
+- Adds an audit log entry for every file create, save, rename and delete, with the user and the path.
 - Only users with the Settings section get in. Everyone else is refused.
 - In `Production` runtime mode, views are read-only, as Partial Views are: no Create, Rename, Delete or Save, and the API refuses writes. Open files show a "Production mode" tag.
 
@@ -43,3 +45,7 @@ A saved file is written to disk, but the site shows the change only where Razor 
 Anywhere else the new content is on disk, and the live site keeps serving the compiled view until the next restart or deploy. Partial Views have the same limit.
 
 Changes made here are not in your git repository. Copy them in by hand, or the next deploy overwrites them.
+
+## Tests
+
+From `src/SharedViews.E2E`, a full run is `npm test` (the demo site in its normal mode) and then `npm run test:production` (the same site in Production mode). `dotnet test` runs the unit tests.

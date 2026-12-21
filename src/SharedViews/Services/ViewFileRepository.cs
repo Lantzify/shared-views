@@ -4,6 +4,7 @@ using Umbraco.Cms.Core.IO;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Persistence;
 using Umbraco.Cms.Core.Persistence.Repositories;
+using Umbraco.Extensions;
 
 namespace SharedViews.Services;
 
@@ -45,8 +46,7 @@ internal sealed class ViewFileRepository : IFileRepository, IReadRepository<stri
 		using var stream = new MemoryStream(bytes);
 		_fileSystem.AddFile(entity.Path, stream, true);
 
-		// A rename changes the path, so the file under the old one goes.
-		if (entity.OriginalPath is { Length: > 0 } original && original != entity.Path)
+		if (entity.OriginalPath is { Length: > 0 } original && !original.InvariantEquals(entity.Path))
 		{
 			_fileSystem.DeleteFile(original);
 		}

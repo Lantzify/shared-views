@@ -24,7 +24,7 @@ Signed off: 2026-12-20
 
 - [x] **T4: Create, rename and delete files from the tree and the editor**\
   Proves: S1 AC6; S3 AC1–AC9.\
-  Builds: `POST`, `PUT {path}/rename` and `DELETE {path}` on `ViewFileController`, with their `Dtos/`. `Controllers/ViewItemController.cs`. Regenerated client. `repository/` item repository and data source. `entity-actions/` create (New file option, with the append-file-extension step from `@umbraco-cms/backoffice/server-file-system`), rename (`renameServerFile` kind, repository on `UmbRenameServerFileRepositoryBase`), delete (`delete` kind). New labels in `en.ts` and `ja.ts`. The S1 AC6 test opens the Views "..." menu, which first gets actions here.\
+  Builds: `POST`, `PUT {path}/rename` and `DELETE {path}` on `ViewFileController`, with their `Dtos/`. `Controllers/ViewItemController.cs`. Regenerated client. `repository/` item repository and data source. `entity-actions/` create (New file option, with the append-file-extension step from `@umbraco-cms/backoffice/server-file-system`), rename (`renameServerFile` kind, repository on `UmbRenameServerFileRepositoryBase`), delete (`delete` kind). New labels in `en.ts` and `ja.ts`. The S1 AC6 test reads the labels of Shared's and a file's actions, which first get actions here.\
   Try it: in Shared, create `Footer`, rename it to `SiteFooter`, delete it, then look at the audit log. Then run the E2E specs for S3.\
   Depends on: T2.
 
@@ -37,5 +37,5 @@ Signed off: 2026-12-20
 - [x] **T6: Production mode locks Views the way it locks Partial Views**\
   Proves: S5 AC1–AC5.\
   Builds: the Production-mode check (`IOptions<RuntimeSettings>`) in `ViewFileService` and `ViewFolderService`, returning `NotAllowedInProductionMode`. `Umb.Condition.Server.IsProductionMode` (`match: false`) on the create, rename, delete, folder and folderDelete actions and on Save. The code-editor view goes read-only from `UMB_SERVER_CONTEXT`'s `isProductionMode`. The copied "Production mode" workspace action (`match: true`), using `template_productionMode` and `template_runtimeModeProduction`. A README line on what Production mode does.\
-  Try it: set `Umbraco:CMS:Runtime:Mode` to `Production` on `SharedViews.Web` (with views precompiled, as Production needs), restart, and open a file and each "..." menu. Then run the E2E specs for S5.\
+  Try it: set `Umbraco:CMS:Runtime:Mode` to `Production` on `SharedViews.Web` (with views precompiled, as Production needs), restart, and open a file and the actions of Views, a folder and a file. Then run the E2E specs for S5.\
   Depends on: T4, T5.

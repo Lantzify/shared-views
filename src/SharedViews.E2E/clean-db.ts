@@ -1,9 +1,9 @@
 import { existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
+import { join } from 'node:path';
 
-// Runs before the demo site starts, so it never has the database open. Each run leaves hundreds of
-// tokens and logins that the CMS only prunes after 7 days, and the buildup made the site hang.
-const file = new URL('../SharedViews.Web/umbraco/Data/Umbraco.sqlite.db', import.meta.url);
+// Runs before the demo site starts, so it never has the database open. The CMS prunes tokens and logins only after 7 days.
+const file = join(import.meta.dirname, '../SharedViews.Web/umbraco/Data/Umbraco.sqlite.db');
 
 if (existsSync(file)) {
 	const db = new DatabaseSync(file);

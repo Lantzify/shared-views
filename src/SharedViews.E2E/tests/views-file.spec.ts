@@ -1,9 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ApiHelpers } from '@umbraco-cms/acceptance-test-helpers';
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
-import { API, LAYOUT, VIEWS_DIR, admin, apiGet, apiPut, expectEditorToContain, expand, login, openSettings, restoreViews, settingsUser, snapshotViews, treeItem } from './helpers';
+import { API, LAYOUT, VIEWS_DIR, admin, apiGet, apiPut, expectEditorToContain, expand, login, openSettings, restoreViews, settingsUser, snapshotViews, treeItem, withLog } from './helpers';
 
 // Saves a seeded view, so the file is put back whatever the test does.
 async function withLayoutRestored(body: () => Promise<void>) {
@@ -114,16 +113,13 @@ test('S2 AC4: a front-end page using _Layout.cshtml shows the saved change with 
 	}
 });
 
-// The Management API has no audit log endpoint for files, so this reads umbracoLog from the demo site's database.
 function auditEntries(comment: string) {
-	const db = new DatabaseSync(join(VIEWS_DIR, '../umbraco/Data/Umbraco.sqlite.db'), { readOnly: true });
-	try {
-		return db
-			.prepare('select l.id, l.entityType, u.userEmail from umbracoLog l left join umbracoUser u on u.id = l.userId where l.logComment = ? order by l.id')
-			.all(comment) as { id: number; entityType: string; userEmail: string }[];
-	} finally {
-		db.close();
-	}
+	return withLog(
+		(db) =>
+			db
+				.prepare('select l.id, l.entityType, u.userEmail from umbracoLog l left join umbracoUser u on u.id = l.userId where l.logComment = ? order by l.id')
+				.all(comment) as { id: number; entityType: string; userEmail: string }[],
+	);
 }
 
 test('S2 AC5: the audit log has an entry with the user and Shared/_Layout.cshtml', async ({ page }) => {
@@ -150,9 +146,13 @@ test('S2 AC6: the query builder snippet lands at the cursor on line 3', async ({
 	await page.keyboard.press('Home');
 
 	await page.getByRole('button', { name: 'Query builder' }).click();
+	const queryBlock = page.locator('umb-code-block');
+	await expect(queryBlock).toContainText('Umbraco.');
+	// The snippet puts the built query on `var selection = …;`, and the code editor indents its continuation lines its own way.
+	const built = `var selection = ${(await queryBlock.textContent())!.trim()};`.split(/\r?\n/).map((line) => line.trim());
 	await page.getByRole('button', { name: 'Submit' }).click();
 
-	await expectEditorToContain(page, 'var selection = Umbraco.');
+	await expectEditorToContain(page, built[0]);
 	// The snippet starts with a newline, so line 3 is blank and `@{` is on line 4, ahead of the old line 3.
 	const lines = await page.locator('umb-code-editor .view-line').evaluateAll((els) =>
 		els
@@ -161,7 +161,7 @@ test('S2 AC6: the query builder snippet lands at the cursor on line 3', async ({
 	);
 	expect(lines.slice(0, 2)).toEqual(['@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage', '<!DOCTYPE html>']);
 	expect(lines[3]).toBe('@{');
-	expect(lines[4]).toContain('var selection = Umbraco.');
+	expect(lines.slice(4, 4 + built.length).map((line) => line.trim())).toEqual(built);
 	expect(lines.indexOf('<html lang="en">')).toBeGreaterThan(4);
 });
 
