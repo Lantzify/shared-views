@@ -21,6 +21,7 @@ public sealed class SharedViewsComposer : IComposer
 		builder.Services.AddSingleton<IViewTreeService, ViewTreeService>();
 		builder.Services.AddSingleton<ViewFileRepository>();
 		builder.Services.AddSingleton<IViewFileService, ViewFileService>();
+		builder.Services.AddSingleton<IViewFolderService, ViewFolderService>();
 		builder.Services.AddSingleton<IOperationIdHandler, SharedViewsOperationIdHandler>();
 		builder.Services.Configure<SwaggerGenOptions>(options =>
 		{

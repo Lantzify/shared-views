@@ -294,3 +294,42 @@
 - **Why:** The seeded Settings user has no language set, so `en-US` is its default. Remembering the original language (one line) was offered and left.
 - **Dropped:** Restoring the user's original language.
 - **Evidence:** `src/SharedViews.E2E/tests/views-labels.spec.ts:32`, `src/SharedViews.Web/Composers/DemoUsersComposer.cs`
+
+## 2026-12-21: Bad-path lists run in full against one endpoint only
+
+- **Decided by:** user
+- **Why:** Every endpoint goes through T1's name-by-name walk, so running the ~95 bad paths against each one (789 Playwright cases by T4, from about 70 tests) retests the same walk over HTTP on every suite run. The full list runs against one endpoint; every other endpoint gets one or two cases from it, to prove it goes through the walk. T5 is built this way. A refactor right after T5, before T6, collapses T1–T4's repeated runs the same way (the user moved it up from the whole-feature review).
+- **Dropped:** The full list against every endpoint (T2 and T4's pattern).
+- **Evidence:** `src/SharedViews.E2E/tests/views-file-paths.spec.ts:25`, `views-tree-paths.spec.ts:20`
+
+## 2026-12-21: Folder statuses share the file status enum
+
+- **Decided by:** agent
+- **Why:** SPEC lists one set of statuses, so folders reuse `ViewFileOperationStatus` with a new `NotEmpty` instead of a folder enum. The CMS's `FolderServiceOperationBase` is internal, so `ViewFolderService` is hand-written with its checks, no scope and no audit, per ARCHITECTURE.
+- **Evidence:** `src/SharedViews/Services/Interfaces/IViewFileService.cs`, `src/SharedViews/Services/ViewFolderService.cs`
+
+## 2026-12-21: A folder holding only hidden files won't delete
+
+- **Decided by:** agent
+- **Why:** As in the CMS, delete answers `NotEmpty` when the folder holds anything, including `notes.txt` or a link the tree hides, so nothing is deleted from under it. The editor sees an empty-looking folder that won't delete. Likewise, creating a folder over a hidden name answers `AlreadyExists`.
+- **Evidence:** `src/SharedViews/Services/ViewFolderService.cs:57-76`, T5 review
+
+## 2026-12-21: `Partials` is refused only at the Views root
+
+- **Decided by:** agent
+- **Why:** R2 bars `Partials` as the first name only, so `Shared/Partials` can be created.
+- **Evidence:** `src/SharedViews/Services/ViewFolderService.cs:20-54`, `views-folders.spec.ts` "S4 AC5"
+
+## 2026-12-21: S1 AC6's test reads "新しいファイル" after all
+
+- **Decided by:** user
+- **Replaces:** 2026-12-21: S1 AC6 counts as proved by T4's test
+- **Why:** Once T5 put "New file" in Shared's Create chooser, the user had the test read it in Japanese. The Views root never gets a "..." menu: with Create as its only action, CMS 17.3 renders a single button (`entity-actions-bundle.element.js` `#renderMore`), so the test checks that button's label and 0 menu entries.
+- **Evidence:** `src/SharedViews.E2E/tests/views-labels.spec.ts`; T5 review rounds 2–3
+
+## 2026-12-21: Each E2E run starts from a cleaned demo database
+
+- **Decided by:** user
+- **Why:** The suite intermittently hung: the server stopped answering for ~30 s. The cause is inferred, not captured: under load, `DatabaseServerMessenger.Sync()` waited minutes on SQLite's write lock (-348) while the database had grown to ~100 MB with ~20,000 test-login tokens and stale cache instructions, which come back after every run because Playwright kills the server. `clean-db.ts` empties tokens, authorizations, logins, cache instructions and `umbracoLastSynced` before the site starts (one cold boot per run), and resets the demo users to `en-US`. Users, `umbracoLog` and seeded views stay.
+- **Dropped:** Logging in once per run (the single-use refresh token makes shared auth state stale). A fresh database per run (needs a template kept up to date). `TimeToRetainInstructions` in config (the cleanup already empties the table, and the CMS reads it under `Umbraco:CMS:Global`).
+- **Evidence:** `src/SharedViews.E2E/clean-db.ts`, `playwright.config.ts` `webServer`; Umbraco log "No last synced Id found ... A cold boot will be triggered"; T5 review rounds 4–6

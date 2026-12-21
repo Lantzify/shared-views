@@ -2,7 +2,7 @@
 
 import type { Client, Options as Options2, TDataShape } from './client';
 import { client } from './client.gen';
-import type { DeleteSharedViewsByPathData, DeleteSharedViewsByPathErrors, DeleteSharedViewsByPathResponses, GetSharedViewsByPathData, GetSharedViewsByPathErrors, GetSharedViewsByPathResponses, GetSharedViewsItemData, GetSharedViewsItemErrors, GetSharedViewsItemResponses, GetSharedViewsTreeAncestorsData, GetSharedViewsTreeAncestorsErrors, GetSharedViewsTreeAncestorsResponses, GetSharedViewsTreeChildrenData, GetSharedViewsTreeChildrenErrors, GetSharedViewsTreeChildrenResponses, GetSharedViewsTreeRootData, GetSharedViewsTreeRootErrors, GetSharedViewsTreeRootResponses, GetSharedViewsTreeSiblingsData, GetSharedViewsTreeSiblingsErrors, GetSharedViewsTreeSiblingsResponses, PostSharedViewsData, PostSharedViewsErrors, PostSharedViewsResponses, PutSharedViewsByPathData, PutSharedViewsByPathErrors, PutSharedViewsByPathRenameData, PutSharedViewsByPathRenameErrors, PutSharedViewsByPathRenameResponses, PutSharedViewsByPathResponses } from './types.gen';
+import type { DeleteSharedViewsByPathData, DeleteSharedViewsByPathErrors, DeleteSharedViewsByPathResponses, DeleteSharedViewsFolderByPathData, DeleteSharedViewsFolderByPathErrors, DeleteSharedViewsFolderByPathResponses, GetSharedViewsByPathData, GetSharedViewsByPathErrors, GetSharedViewsByPathResponses, GetSharedViewsFolderByPathData, GetSharedViewsFolderByPathErrors, GetSharedViewsFolderByPathResponses, GetSharedViewsItemData, GetSharedViewsItemErrors, GetSharedViewsItemResponses, GetSharedViewsTreeAncestorsData, GetSharedViewsTreeAncestorsErrors, GetSharedViewsTreeAncestorsResponses, GetSharedViewsTreeChildrenData, GetSharedViewsTreeChildrenErrors, GetSharedViewsTreeChildrenResponses, GetSharedViewsTreeRootData, GetSharedViewsTreeRootErrors, GetSharedViewsTreeRootResponses, GetSharedViewsTreeSiblingsData, GetSharedViewsTreeSiblingsErrors, GetSharedViewsTreeSiblingsResponses, PostSharedViewsData, PostSharedViewsErrors, PostSharedViewsFolderData, PostSharedViewsFolderErrors, PostSharedViewsFolderResponses, PostSharedViewsResponses, PutSharedViewsByPathData, PutSharedViewsByPathErrors, PutSharedViewsByPathRenameData, PutSharedViewsByPathRenameErrors, PutSharedViewsByPathRenameResponses, PutSharedViewsByPathResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean> = Options2<TData, ThrowOnError> & {
     /**
@@ -118,6 +118,64 @@ export class SharedViewsService {
                 'Content-Type': 'application/json',
                 ...options.headers
             }
+        });
+    }
+    
+    /**
+     * Creates a view folder.
+     *
+     * Creates a folder in a folder under Views, or at the Views root. Partials can't be created.
+     */
+    public static postSharedViewsFolder<ThrowOnError extends boolean = true>(options?: Options<PostSharedViewsFolderData, ThrowOnError>) {
+        return (options?.client ?? client).post<PostSharedViewsFolderResponses, PostSharedViewsFolderErrors, ThrowOnError>({
+            security: [
+                {
+                    scheme: 'bearer',
+                    type: 'http'
+                }
+            ],
+            url: '/umbraco/management/api/v1/shared-views/folder',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options?.headers
+            }
+        });
+    }
+    
+    /**
+     * Deletes a view folder.
+     *
+     * Deletes an empty folder under Views, other than Partials.
+     */
+    public static deleteSharedViewsFolderByPath<ThrowOnError extends boolean = true>(options: Options<DeleteSharedViewsFolderByPathData, ThrowOnError>) {
+        return (options.client ?? client).delete<DeleteSharedViewsFolderByPathResponses, DeleteSharedViewsFolderByPathErrors, ThrowOnError>({
+            security: [
+                {
+                    scheme: 'bearer',
+                    type: 'http'
+                }
+            ],
+            url: '/umbraco/management/api/v1/shared-views/folder/{path}',
+            ...options
+        });
+    }
+    
+    /**
+     * Gets a view folder by path.
+     *
+     * Gets a folder under Views, other than Partials, by its path relative to Views.
+     */
+    public static getSharedViewsFolderByPath<ThrowOnError extends boolean = true>(options: Options<GetSharedViewsFolderByPathData, ThrowOnError>) {
+        return (options.client ?? client).get<GetSharedViewsFolderByPathResponses, GetSharedViewsFolderByPathErrors, ThrowOnError>({
+            security: [
+                {
+                    scheme: 'bearer',
+                    type: 'http'
+                }
+            ],
+            url: '/umbraco/management/api/v1/shared-views/folder/{path}',
+            ...options
         });
     }
     

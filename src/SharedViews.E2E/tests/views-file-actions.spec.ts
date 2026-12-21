@@ -11,6 +11,7 @@ import {
 	apiRename,
 	clickTreeAction,
 	expand,
+	expectEditorToContain,
 	lastAuditId,
 	login,
 	openSettings,
@@ -47,6 +48,7 @@ test('S3 AC1: Create › New file with the name Footer saves Shared/Footer.cshtm
 	await login(page, admin);
 	await openShared(page);
 	await clickTreeAction(page, 'Shared', 'Create');
+	await page.getByRole('link', { name: 'New file' }).click();
 	await nameInput(page).fill('Footer');
 	await save(page);
 
@@ -68,7 +70,7 @@ test('S3 AC2: renaming the open Footer to SiteFooter shows SiteFooter.cshtml in 
 	await login(page, admin);
 	await openShared(page);
 	await treeItem(page, 'Footer.cshtml').click();
-	await expect(page.locator('umb-code-editor .view-lines')).toContainText('<footer>hi</footer>');
+	await expectEditorToContain(page, '<footer>hi</footer>');
 	await page.locator('umb-workspace-entity-action-menu #action-menu, umb-workspace-entity-action-menu uui-button').first().click();
 	await page.locator('umb-entity-action-list uui-menu-item[label^="Rename"]').click();
 	// The dialog fills in the current name once it has loaded the item, so typing waits for it.
@@ -130,6 +132,7 @@ test('S3 AC5: creating footer in Shared when Footer.cshtml exists shows a toast 
 	await login(page, admin);
 	await openShared(page);
 	await clickTreeAction(page, 'Shared', 'Create');
+	await page.getByRole('link', { name: 'New file' }).click();
 	await nameInput(page).fill('footer');
 	await save(page);
 

@@ -80,3 +80,27 @@ What each task built and how its review went, newest last. A task's commit has i
   - `detail.server.data-source.ts:50`, `rename.server.data-source.ts:42`: comments explaining code the CMS has without comments.
   - `views-labels.spec.ts:16-27`: `actionLabels` repeats `helpers.ts:241` `clickTreeAction`.
   - `README.md` "What it does" doesn't mention create, rename and delete.
+
+## T5: Create folders (the root included) and delete empty ones
+
+- **Built:** Create › Folder on the Views root (a single Create button, since it's the root's only action) and beside New file on folders, and Delete folder on empty folders, copied from the CMS's Partial View and Stylesheet folder code. `GET`, `POST` and `DELETE folder` on the API, with the parent walked name by name before `AddFolder`. A non-empty folder answers `NotEmpty`; `Partials` is refused at the root in any casing. Test setup: `clean-db.ts` empties the demo database's tokens, logins and cache instructions before each E2E run.
+- **Tests:** 8 written for S4, each failed first, plus S1 AC6 extended. 43 NUnit; 68 Playwright tests written, run as 936 cases (85 bad paths × several endpoints from T1–T4, which the next refactor collapses).
+  - `S4 AC1: Create › Folder on Views with the name Components shows Components under Views` and `S4 AC1: POST folder answers 201 with a Location for the new folder`
+  - `R8: the Views root offers Create › Folder and no New file, and a folder offers both`
+  - `S4 AC2: creating the folder EditorTemplates in Shared shows it under Shared`
+  - `S4 AC3: Delete folder on the empty Shared/EditorTemplates, once confirmed, removes it from the tree` and `S4 AC3: DELETE folder answers 200 and removes the empty folder`
+  - `S4 AC4: DELETE folder on Shared, which holds _Layout.cshtml, answers 400 NotEmpty and Shared stays`
+  - `S4 AC5: creating partials, Partials and PARTIALS at the Views root answers 400 NotAllowed and creates nothing`
+  - `S1 AC6` now also reads "新しいファイル" in Shared's Create chooser and the root's Create button.
+  - `views-folder-paths.spec.ts`: 85 bad paths × POST folder parent; 2 paths × GET and × DELETE (one, `Partials.`, only the walk can refuse); 23 bad names × 2 parents.
+- **Review:** PASS in round 7.
+  - Round 1: the DELETE folder cases couldn't catch a missing walk; three POST cases accepted any error; the labels test read with no wait.
+  - Round 2: the labels test read the "..." menu page-wide before it rendered.
+  - Round 3: S2 AC1 (T2) timed out waiting for the editor in the full suite.
+  - Rethink (round 4): a 20 s editor wait; the full suite still hung. The server stopped answering, not Monaco.
+  - Round 5: the user chose to fix the hang first. A one-off database trim; a retention setting at a path the CMS never reads.
+  - Round 6: S2 AC6 (T3) read the editor without waiting; the database rebloats ~600 tokens a run. The user chose a clean-out before each run.
+- **Shortcuts kept:** the folder create option uses a local type (the CMS doesn't export its own); `clean-db.ts` is skipped when there's no database and throws on a file without the schema; `version` not bumped (from T4).
+- **Edge cases left as they are (user):** a 250+ character folder name or `NUL` answers 500, and `CON`/`COM1` create folders Explorer struggles to delete, as in Partial Views. A demo site reused between runs skips the clean-out; another process holding the database blocks the site start; each run cold-boots and rebuilds Examine a minute in.
+- **For the cleanup refactor (user):** add a bad path that only the walk refuses on every OS (the `Partials.` DELETE case only bites on Windows), and make `clickTreeAction` (`helpers.ts:259`) wait instead of `count()`.
+- **Nits:** `ViewFolderService.cs:18` (comment says the path reaches the repository; `GetFolderAsync` doesn't) and `:23`, `folder.server.data-source.ts:64-66` restate code; `ViewFolderController.cs:39,56-64` repeats `ViewFileController`'s `VirtualPath` and `Map`; `ViewFolderService.cs:82` `IsFolderName` is a second "one name" check beside `NameStatus`; the folder workspace sits in `workspace/`, not `tree/folder/workspace` as PLAN and the CMS have it; `folder.server.data-source.ts` `read()` drops `parentUnique`; `views-labels.spec.ts:63-65` repeats `clickTreeAction`; `clean-db.ts:4-5` comment explains the change, and `:6` builds its path with `new URL` where the repo uses `join(import.meta.dirname, …)`; `README.md` "What it does" doesn't mention create, rename, delete or folders.

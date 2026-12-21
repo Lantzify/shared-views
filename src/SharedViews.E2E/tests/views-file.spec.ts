@@ -3,7 +3,7 @@ import { ApiHelpers } from '@umbraco-cms/acceptance-test-helpers';
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
-import { API, LAYOUT, VIEWS_DIR, admin, apiGet, apiPut, expand, login, openSettings, restoreViews, settingsUser, snapshotViews, treeItem } from './helpers';
+import { API, LAYOUT, VIEWS_DIR, admin, apiGet, apiPut, expectEditorToContain, expand, login, openSettings, restoreViews, settingsUser, snapshotViews, treeItem } from './helpers';
 
 // Saves a seeded view, so the file is put back whatever the test does.
 async function withLayoutRestored(body: () => Promise<void>) {
@@ -20,7 +20,7 @@ async function openLayout(page: Page) {
 	await expand(treeItem(page, 'Views'));
 	await expand(treeItem(page, 'Shared'));
 	await treeItem(page, '_Layout.cshtml').click();
-	await expect(page.locator('umb-code-editor .view-lines')).toContainText('Shared Views demo');
+	await expectEditorToContain(page, 'Shared Views demo');
 }
 
 // Puts the cursor in the <title> line (line 6) just before its closing tag, and adds the marker.
@@ -152,6 +152,7 @@ test('S2 AC6: the query builder snippet lands at the cursor on line 3', async ({
 	await page.getByRole('button', { name: 'Query builder' }).click();
 	await page.getByRole('button', { name: 'Submit' }).click();
 
+	await expectEditorToContain(page, 'var selection = Umbraco.');
 	// The snippet starts with a newline, so line 3 is blank and `@{` is on line 4, ahead of the old line 3.
 	const lines = await page.locator('umb-code-editor .view-line').evaluateAll((els) =>
 		els

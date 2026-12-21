@@ -32,4 +32,5 @@ public enum ViewFileOperationStatus
 	CancelledByNotification,
 	NotFound,
 	NotAllowed,
+	NotEmpty,
 }

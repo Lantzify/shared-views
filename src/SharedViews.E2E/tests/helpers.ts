@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { UiHelpers } from '@umbraco-cms/acceptance-test-helpers';
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
@@ -37,6 +37,15 @@ export const apiRename = (page: Page, path: string, name: string) =>
 
 export const apiDelete = (page: Page, path: string) =>
 	page.request.delete(`${API}/${encodeURIComponent(path)}`, { headers: { Authorization: 'Bearer [redacted]' } });
+
+export const apiGetFolder = (page: Page, path: string) =>
+	page.request.get(`${API}/folder/${encodeURIComponent(path)}`, { headers: { Authorization: 'Bearer [redacted]' } });
+
+export const apiPostFolder = (page: Page, name: string, parent: string | null) =>
+	page.request.post(`${API}/folder`, { headers: { Authorization: 'Bearer [redacted]' }, data: { name, parent: parent === null ? null : { path: parent } } });
+
+export const apiDeleteFolder = (page: Page, path: string) =>
+	page.request.delete(`${API}/folder/${encodeURIComponent(path)}`, { headers: { Authorization: 'Bearer [redacted]' } });
 
 // A session shared across tests can lapse: log in again on a 401 and retry the call once.
 export async function apiGetAs(page: Page, path: string, user: { email: string; password: string }) {
@@ -197,6 +206,12 @@ export function snapshotViews(dir = VIEWS_DIR): Map<string, Buffer> {
 	return files;
 }
 
+// Every folder under Views, which a snapshot of the files can't show: a refused create must not leave an empty one.
+export const viewsFolders = () =>
+	readdirSync(VIEWS_DIR, { recursive: true, withFileTypes: true })
+		.filter((e) => e.isDirectory())
+		.map((e) => join(e.parentPath, e.name));
+
 export function restoreViews(snapshot: Map<string, Buffer>) {
 	snapshot.forEach((bytes, file) => writeFileSync(file, bytes));
 }
@@ -247,3 +262,6 @@ export async function clickTreeAction(page: Page, label: string, action: string)
 	await item.locator('#action-modal').first().click({ force: true });
 	await page.locator(`umb-entity-action-list uui-menu-item[label^="${action}"]`).click();
 }
+
+export const expectEditorToContain = (page: Page, text: string) =>
+	expect(page.locator('umb-code-editor .view-lines')).toContainText(text);

@@ -7,7 +7,7 @@ export default defineConfig({
 	testDir: './tests',
 	workers: 1,
 	webServer: {
-		command: 'dotnet run --project ../SharedViews.Web --no-launch-profile --urls https://localhost:44362',
+		command: 'node clean-db.ts && dotnet run --project ../SharedViews.Web --no-launch-profile --urls https://localhost:44362',
 		env: { ASPNETCORE_ENVIRONMENT: 'Development' },
 		url: process.env.URL,
 		ignoreHTTPSErrors: true,

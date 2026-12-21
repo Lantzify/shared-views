@@ -28,7 +28,7 @@ Signed off: 2026-12-20
   Try it: in Shared, create `Footer`, rename it to `SiteFooter`, delete it, then look at the audit log. Then run the E2E specs for S3.\
   Depends on: T2.
 
-- [ ] **T5: Create folders (the root included) and delete empty ones**\
+- [x] **T5: Create folders (the root included) and delete empty ones**\
   Proves: S4 AC1–AC5.\
   Builds: `Services/ViewFolderService.cs` with `Interfaces/IViewFolderService.cs` (create and delete, with the checks the CMS's `PathFolderServiceBase` makes, plus `ViewPath` and `NotEmpty`). `Controllers/ViewFolderController.cs` (`GET`, `POST`, `DELETE folder`). Registrations. Regenerated client. `repository/` folder repository and data source. `entity-actions/` Folder create option (`folder` kind) and `folderDelete`, plus the folder workspace from `tree/`. New labels in `en.ts` and `ja.ts`.\
   Try it: create `Components` at the root and `EditorTemplates` in Shared, then delete `EditorTemplates`. Then run the E2E specs for S4.\

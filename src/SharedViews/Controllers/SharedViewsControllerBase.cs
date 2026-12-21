@@ -47,6 +47,10 @@ public abstract class SharedViewsControllerBase : FileSystemManagementController
 					.WithTitle("Not allowed")
 					.WithDetail("The path is not a view file this package may change.")
 					.Build()),
+				ViewFileOperationStatus.NotEmpty => BadRequest(problemDetailsBuilder
+					.WithTitle("Not empty")
+					.WithDetail("The folder is not empty and can therefore not be deleted.")
+					.Build()),
 				ViewFileOperationStatus.CancelledByNotification => BadRequest(problemDetailsBuilder
 					.WithTitle("Cancelled by notification")
 					.WithDetail("A notification handler cancelled the operation.")

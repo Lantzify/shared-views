@@ -12,25 +12,33 @@ async function setLanguage(page: Page, languageIsoCode: string) {
 	expect(response.status()).toBe(200);
 }
 
-// The labels of an item's actions: the buttons next to it, then the entries of its "..." menu when it has one.
-async function actionLabels(page: Page, label: string) {
+// The labels of an item's actions: the buttons next to it, then the entries of its "..." menu, which has menuEntries of them (none when the item has no menu).
+// The menu's list is made when the dropdown opens and fills one entry at a time, and a closed one stays in the DOM, so the read is scoped to this item's own actions and waits for every entry.
+async function actionLabels(page: Page, label: string, menuEntries: number) {
 	const item = treeItem(page, label).first();
 	await item.locator('#menu-item').first().hover({ force: true });
-	const labels = await item.locator('umb-entity-actions-bundle').first().locator('uui-button[label]').evaluateAll((els) => els.map((e) => e.getAttribute('label')));
-	if (await item.locator('#action-modal').count()) {
-		await item.locator('#action-modal').first().click({ force: true });
-		labels.push(...(await page.locator('umb-entity-action-list uui-menu-item').evaluateAll((els) => els.map((e) => e.getAttribute('label')))));
+	const bundle = item.locator('umb-entity-actions-bundle').first();
+	await expect(bundle.locator('uui-button[label]').first()).toBeVisible();
+	const labels = await bundle.locator('uui-button[label]').evaluateAll((els) => els.map((e) => e.getAttribute('label')));
+	await expect(bundle.locator('#action-modal')).toHaveCount(menuEntries ? 1 : 0);
+	if (menuEntries) {
+		await bundle.locator('#action-modal').click({ force: true });
+		const entries = bundle.locator('umb-entity-action-list uui-menu-item');
+		await expect(entries).toHaveCount(menuEntries);
+		labels.push(...(await entries.evaluateAll((els) => els.map((e) => e.getAttribute('label')))));
 		await page.keyboard.press('Escape');
 	}
 	return labels;
 }
 
-// Puts the language back whatever the test does. A request from the test's own page can hang while the backoffice is open on it, so this logs in on a page of its own.
-test.afterEach(async ({ browser }) => {
-	const page = await (await browser.newContext({ baseURL: process.env.URL, ignoreHTTPSErrors: true })).newPage();
-	await login(page, settingsUser);
+// A raw key reads like sectionName_keyName.
+const expectTranslated = (where: string, labels: (string | null)[]) => {
+	expect(labels.length, where).toBeGreaterThan(0);
+	for (const text of labels) expect(text, `${where}: ${text}`).not.toMatch(/^#?[a-zA-Z]+_[a-zA-Z]+/);
+};
+
+test.afterEach(async ({ page }) => {
 	await setLanguage(page, 'en-US');
-	await page.context().close();
 });
 
 test('S1 AC6: a Japanese user sees translated labels, not raw keys, in the Views tree and its "..." menus', async ({ page }) => {
@@ -41,11 +49,19 @@ test('S1 AC6: a Japanese user sees translated labels, not raw keys, in the Views
 	await expand(treeItem(page, 'ビュー'));
 	await expand(treeItem(page, 'Shared'));
 
-	for (const label of ['Shared', '_Layout.cshtml']) {
-		const labels = await actionLabels(page, label);
-		expect(labels.length, label).toBeGreaterThan(0);
-		// A raw key reads like sectionName_keyName.
-		for (const text of labels) expect(text, `${label}: ${text}`).not.toMatch(/^#?[a-zA-Z]+_[a-zA-Z]+/);
+	// The Views root has only its Create button, a folder has Create next to its "..." menu of two, a file a Delete button and a menu of two.
+	for (const [label, menuEntries] of [['ビュー', 0], ['Shared', 2], ['_Layout.cshtml', 2]] as const) {
+		expectTranslated(label, await actionLabels(page, label, menuEntries));
 		await page.keyboard.press('Escape');
 	}
+
+	// Shared's Create chooser offers New file and Folder.
+	const shared = treeItem(page, 'Shared').first();
+	await shared.locator('#menu-item').first().hover({ force: true });
+	await shared.locator('umb-entity-actions-bundle').first().locator('uui-button[label]').first().click();
+	const options = page.locator('umb-entity-create-option-action-list-modal umb-ref-item');
+	await expect(options).toHaveCount(2);
+	const names = await options.evaluateAll((els) => els.map((e) => e.getAttribute('name')));
+	expect(names).toContain('新しいファイル');
+	expectTranslated('Create chooser', names);
 });

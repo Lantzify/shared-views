@@ -10,6 +10,11 @@ export type CreateViewFileRequestModel = {
     content: string;
 };
 
+export type CreateViewFolderRequestModel = {
+    name: string;
+    parent?: FileSystemFolderModel | null;
+};
+
 export type FileSystemFolderModel = {
     path: string;
 };
@@ -55,6 +60,12 @@ export type ViewFileResponseModel = {
     name: string;
     parent?: FileSystemFolderModel | null;
     content: string;
+};
+
+export type ViewFolderResponseModel = {
+    path: string;
+    name: string;
+    parent?: FileSystemFolderModel | null;
 };
 
 export type ViewItemResponseModel = {
@@ -240,6 +251,109 @@ export type PutSharedViewsByPathRenameResponses = {
      */
     201: unknown;
 };
+
+export type PostSharedViewsFolderData = {
+    body?: CreateViewFolderRequestModel;
+    path?: never;
+    query?: never;
+    url: '/umbraco/management/api/v1/shared-views/folder';
+};
+
+export type PostSharedViewsFolderErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type PostSharedViewsFolderError = PostSharedViewsFolderErrors[keyof PostSharedViewsFolderErrors];
+
+export type PostSharedViewsFolderResponses = {
+    /**
+     * Created
+     */
+    201: unknown;
+};
+
+export type DeleteSharedViewsFolderByPathData = {
+    body?: never;
+    path: {
+        path: string;
+    };
+    query?: never;
+    url: '/umbraco/management/api/v1/shared-views/folder/{path}';
+};
+
+export type DeleteSharedViewsFolderByPathErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type DeleteSharedViewsFolderByPathError = DeleteSharedViewsFolderByPathErrors[keyof DeleteSharedViewsFolderByPathErrors];
+
+export type DeleteSharedViewsFolderByPathResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type GetSharedViewsFolderByPathData = {
+    body?: never;
+    path: {
+        path: string;
+    };
+    query?: never;
+    url: '/umbraco/management/api/v1/shared-views/folder/{path}';
+};
+
+export type GetSharedViewsFolderByPathErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type GetSharedViewsFolderByPathError = GetSharedViewsFolderByPathErrors[keyof GetSharedViewsFolderByPathErrors];
+
+export type GetSharedViewsFolderByPathResponses = {
+    /**
+     * OK
+     */
+    200: ViewFolderResponseModel;
+};
+
+export type GetSharedViewsFolderByPathResponse = GetSharedViewsFolderByPathResponses[keyof GetSharedViewsFolderByPathResponses];
 
 export type GetSharedViewsItemData = {
     body?: never;

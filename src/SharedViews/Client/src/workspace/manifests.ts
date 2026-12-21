@@ -1,6 +1,6 @@
 import { SHARED_VIEWS_MENU_ITEM_ALIAS } from '../tree/constants.js';
-import { SHARED_VIEWS_FILE_WORKSPACE_ALIAS } from './constants.js';
-import { SHARED_VIEWS_FILE_ENTITY_TYPE } from '../entity.js';
+import { SHARED_VIEWS_FILE_WORKSPACE_ALIAS, SHARED_VIEWS_FOLDER_WORKSPACE_ALIAS } from './constants.js';
+import { SHARED_VIEWS_FILE_ENTITY_TYPE, SHARED_VIEWS_FOLDER_ENTITY_TYPE } from '../entity.js';
 import { UMB_WORKSPACE_CONDITION_ALIAS, UmbSubmitWorkspaceAction } from '@umbraco-cms/backoffice/workspace';
 
 const workspaceCondition = { alias: UMB_WORKSPACE_CONDITION_ALIAS, match: SHARED_VIEWS_FILE_WORKSPACE_ALIAS };
@@ -14,6 +14,16 @@ export const manifests: Array<UmbExtensionManifest> = [
 		api: () => import('./workspace.context.js'),
 		meta: {
 			entityType: SHARED_VIEWS_FILE_ENTITY_TYPE,
+		},
+	},
+	{
+		type: 'workspace',
+		kind: 'routable',
+		alias: SHARED_VIEWS_FOLDER_WORKSPACE_ALIAS,
+		name: 'Shared Views Folder Workspace',
+		api: () => import('./folder-workspace.context.js'),
+		meta: {
+			entityType: SHARED_VIEWS_FOLDER_ENTITY_TYPE,
 		},
 	},
 	{
