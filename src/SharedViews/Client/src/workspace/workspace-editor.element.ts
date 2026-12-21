@@ -1,14 +1,23 @@
 import { SHARED_VIEWS_WORKSPACE_CONTEXT } from './workspace.context-token.js';
-import { css, customElement, html, nothing, state } from '@umbraco-cms/backoffice/external/lit';
+import { css, customElement, html, nothing, query, state } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
+import { umbOpenModal } from '@umbraco-cms/backoffice/modal';
+import { UMB_TEMPLATE_QUERY_BUILDER_MODAL } from '@umbraco-cms/backoffice/template';
 import type { UmbCodeEditorElement } from '@umbraco-cms/backoffice/code-editor';
 
 import '@umbraco-cms/backoffice/code-editor';
+
+// A copy of the CMS's getQuerySnippet, which the backoffice doesn't export.
+const getQuerySnippet = (queryExpression: string) =>
+	`\n@{\n\tvar selection = ${queryExpression};\n}\n<ul>\n\t@foreach (var item in selection)\n\t{\n\t\t<li>\n\t\t\t<a href="@item.Url()">@item.Name()</a>\n\t\t</li>\n\t}\n</ul>\n\n`;
 
 @customElement('shared-views-workspace-editor')
 export class SharedViewsWorkspaceEditorElement extends UmbLitElement {
 	@state()
 	private _content?: string | null;
+
+	@query('umb-code-editor')
+	private _codeEditor?: UmbCodeEditorElement;
 
 	#workspaceContext?: typeof SHARED_VIEWS_WORKSPACE_CONTEXT.TYPE;
 
@@ -27,11 +36,30 @@ export class SharedViewsWorkspaceEditorElement extends UmbLitElement {
 		this.#workspaceContext?.setContent((event.target as UmbCodeEditorElement).code as string);
 	}
 
+	async #openQueryBuilder() {
+		const modalValue = await umbOpenModal(this, UMB_TEMPLATE_QUERY_BUILDER_MODAL).catch(() => undefined);
+		if (modalValue?.value) {
+			this._codeEditor?.insert(getQuerySnippet(modalValue.value));
+		}
+	}
+
 	override render() {
 		return html`
 			<umb-entity-detail-workspace-editor>
 				<umb-workspace-header-name-editable slot="header" readonly></umb-workspace-header-name-editable>
-				<uui-box>${this.#renderCodeEditor()}</uui-box>
+				<uui-box>
+					<div slot="header" id="code-editor-menu-container">
+						<uui-button
+							look="secondary"
+							id="query-builder-button"
+							label=${this.localize.term('template_queryBuilder')}
+							@click=${this.#openQueryBuilder}>
+							<uui-icon name="icon-wand"></uui-icon>
+							<umb-localize key="template_queryBuilder">Query builder</umb-localize>
+						</uui-button>
+					</div>
+					${this.#renderCodeEditor()}
+				</uui-box>
 			</umb-entity-detail-workspace-editor>
 		`;
 	}
@@ -60,6 +88,17 @@ export class SharedViewsWorkspaceEditorElement extends UmbLitElement {
 
 			umb-code-editor {
 				--editor-height: calc(100dvh - 300px);
+			}
+
+			#code-editor-menu-container {
+				display: flex;
+				justify-content: flex-end;
+				gap: var(--uui-size-space-3);
+				width: 100%;
+			}
+
+			#code-editor-menu-container uui-icon {
+				margin-right: var(--uui-size-space-3);
 			}
 
 			uui-box {

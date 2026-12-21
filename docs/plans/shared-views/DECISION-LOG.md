@@ -256,3 +256,9 @@
 - **Replaces:** 2026-12-20: Siblings map the same listing as children (its reason for keeping ancestors on the base mapping: the leading separator)
 - **Why:** `Visible` prefixed a separator, so the base's `GetAncestorModels` emitted a nameless root item and the breadcrumb read "Views / / Shared". Without it, ancestors list only real names and top-level folders have `parent: null`, as in `children`. The client filter that hid the item is gone.
 - **Evidence:** `ViewTreeService.cs` (`Visible`), the ancestors test in `views-tree-paths.spec.ts`, "S2 AC1"
+
+## 2026-12-21: The Query builder button stays enabled until T6
+
+- **Decided by:** agent
+- **Why:** S5 (Production mode) is T6's job, and before T6 the editor and Save aren't locked either. T6's plan entry names only the editor's read-only state, so T6 must also disable the Query builder button the way the CMS does (`?disabled` when restricted), so no snippet goes into a read-only file.
+- **Evidence:** `src/SharedViews/Client/src/workspace/workspace-editor.element.ts`; `partial-view-workspace-editor.element.js` in `@umbraco-cms/backoffice` 17.3.0

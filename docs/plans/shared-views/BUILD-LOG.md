@@ -45,3 +45,13 @@ What each task built and how its review went, newest last. A task's commit has i
   - Round 4: S2 AC4 was flaky (a 5 s wait for a recompile).
 - **Shortcuts kept:** `create` and `delete` in the detail data source throw until T4 adds them.
 - **Edge cases left as they are (user):** a `+` in a file name (it lists but won't open, as in Partial Views); a UTF-8 BOM added on save (as in Partial Views); hard links on the server; Windows-hidden files still list; the path tests assume Windows.
+
+## T3: The Query builder button inserts a snippet at the cursor
+
+- **Built:** a Query builder button in the code editor's box header, copied from the CMS's Partial View editor (same markup, icon and `template_queryBuilder` label). It opens the CMS's query builder modal and inserts the snippet at the cursor. Cancelling inserts nothing.
+- **Tests:** one per criterion, failed first and passes now. 43 NUnit and 471 Playwright.
+  - `S2 AC6: the query builder snippet lands at the cursor on line 3`
+- **Review:** PASS in round 1.
+- **Shortcuts kept:** `getQuerySnippet` is copied from the CMS, which doesn't export it (`workspace-editor.element.ts:11-12`). If the CMS changes its snippet, ours won't follow.
+- **Edge cases left as they are (user):** Japanese users see "Query builder" in English, as in the CMS's Partial View editor (the CMS's `ja` has no `template_queryBuilder`).
+- **Nits:** the S2 AC6 test submits the modal's default query and checks only part of the snippet (`views-file.spec.ts:153-164`). Reading the query the modal shows and checking line 5 is exactly that would tie the check to what was built.

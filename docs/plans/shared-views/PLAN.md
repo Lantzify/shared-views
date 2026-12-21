@@ -16,7 +16,7 @@ Signed off: 2026-12-20
   Try it: in `SharedViews.Web`, open `Shared/_Layout.cshtml`, change the `<title>`, Save, and reload a front-end page. Then run the E2E specs for S2 and the 404/400 path cases.\
   Depends on: T1.
 
-- [ ] **T3: The Query builder button inserts a snippet at the cursor**\
+- [x] **T3: The Query builder button inserts a snippet at the cursor**\
   Proves: S2 AC6.\
   Builds: the Query builder button in the code-editor view's box header, opening `UMB_TEMPLATE_QUERY_BUILDER_MODAL` from `@umbraco-cms/backoffice/template` and inserting the returned snippet with `umb-code-editor`'s `insert`. Label from the CMS's `template_queryBuilder` key.\
   Try it: open a file, put the cursor on line 3, build a query, submit, and see the snippet on line 3. Then run the E2E spec for S2 AC6.\

@@ -140,6 +140,30 @@ test('S2 AC5: the audit log has an entry with the user and Shared/_Layout.cshtml
 	});
 });
 
+test('S2 AC6: the query builder snippet lands at the cursor on line 3', async ({ page }) => {
+	await login(page, admin);
+	await openLayout(page);
+	await page.locator('umb-code-editor .view-lines').click();
+	await page.keyboard.press('Control+Home');
+	await page.keyboard.press('ArrowDown');
+	await page.keyboard.press('ArrowDown');
+	await page.keyboard.press('Home');
+
+	await page.getByRole('button', { name: 'Query builder' }).click();
+	await page.getByRole('button', { name: 'Submit' }).click();
+
+	// The snippet starts with a newline, so line 3 is blank and `@{` is on line 4, ahead of the old line 3.
+	const lines = await page.locator('umb-code-editor .view-line').evaluateAll((els) =>
+		els
+			.sort((a, b) => parseFloat((a as HTMLElement).style.top) - parseFloat((b as HTMLElement).style.top))
+			.map((el) => (el as HTMLElement).innerText.replace(/\u00a0/g, ' ')),
+	);
+	expect(lines.slice(0, 2)).toEqual(['@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage', '<!DOCTYPE html>']);
+	expect(lines[3]).toBe('@{');
+	expect(lines[4]).toContain('var selection = Umbraco.');
+	expect(lines.indexOf('<html lang="en">')).toBeGreaterThan(4);
+});
+
 test('S2 AC7: Save on a file deleted meanwhile shows the CMS error toast', async ({ page }) => {
 	const moved = `${LAYOUT}.moved`;
 	await login(page, admin);
