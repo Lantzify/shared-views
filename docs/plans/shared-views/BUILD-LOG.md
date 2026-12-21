@@ -55,3 +55,28 @@ What each task built and how its review went, newest last. A task's commit has i
 - **Shortcuts kept:** `getQuerySnippet` is copied from the CMS, which doesn't export it (`workspace-editor.element.ts:11-12`). If the CMS changes its snippet, ours won't follow.
 - **Edge cases left as they are (user):** Japanese users see "Query builder" in English, as in the CMS's Partial View editor (the CMS's `ja` has no `template_queryBuilder`).
 - **Nits:** the S2 AC6 test submits the modal's default query and checks only part of the snippet (`views-file.spec.ts:153-164`). Reading the query the modal shows and checking line 5 is exactly that would tie the check to what was built.
+
+## T4: Create, rename and delete files from the tree and the editor
+
+- **Built:** Create › New file on folders, Rename and Delete on files, from the tree and the editor, copied from the CMS's Partial View and Stylesheet actions. `POST`, `PUT {path}/rename`, `DELETE {path}` and `GET item` on the API. Every path goes through T1's name-by-name walk, and a rename stays in its own folder. Each action adds an audit entry with the user and the path. Save, rename and delete share one "View not found" toast. New label `sharedViewsLabels_newFile` in `en.ts` and `ja.ts`.
+- **Tests:** one or more per criterion, each failed first and passes now. 43 NUnit and 789 Playwright, plus T1's bypass inputs and 23 bad names against `POST`, rename and `DELETE`.
+  - `S1 AC6: a Japanese user sees translated labels, not raw keys ...`
+  - `S3 AC1: Create › New file ... saves Shared/Footer.cshtml, shows it in the tree and opens it at its URL` and `S3 AC1: POST answers 201 with a Location ...`
+  - `S3 AC2: renaming the open Footer to SiteFooter ...` and `S3 AC2: PUT rename answers 201 with the new Location ...`
+  - `S3 AC3: Delete on SiteFooter ...` and `S3 AC3: DELETE answers 200 ...`
+  - `S3 AC4: create, rename and delete each add one audit entry with the user and the path`
+  - `S3 AC5` to `S3 AC9`, `R2: GET item ...`, and `R3`/`R4` for rename (`views-file-actions.spec.ts`)
+- **Review:** PASS in round 1.
+- **Shortcuts kept:**
+  - S1 AC6's test can't see "New file", which shows only once T5 adds a second create option (user: count it as done in T4).
+  - S3 AC4 reads `umbracoLog` from the demo SQLite file, as T2's AC5 does; there is no audit endpoint for files.
+  - `views-labels.spec.ts` restores the language from a fresh browser context, working around an intermittent hang of unknown cause (10 of 10 runs stable).
+  - `umbraco-package.json` `version` not bumped: bump it before a release.
+- **Edge cases left as they are (user):** Windows device names (`CON.cshtml`, `NUL.cshtml`, `COM1.cshtml`) are accepted, as in Partial Views; on older Windows servers they misbehave. The label test resets the demo user to `en-US`, not its earlier language.
+- **Nits:**
+  - `ViewFileService.cs:111`, `:137`: the `: string.Empty` branches are dead.
+  - `ViewFileService.cs:152-156`: `DeleteFileAsync` repeats `AuditPathAsync`; update, rename and delete repeat the same Parse→`NotAllowed`, `ResolveFile`→`NotFound` guard.
+  - `ViewFileRepository.cs:49`: a case-sensitive `!=` where the CMS uses `InvariantEquals` and `ResetOriginalPath`; safe only while the service refuses case-only renames. The comment at `:48` repeats the code.
+  - `detail.server.data-source.ts:50`, `rename.server.data-source.ts:42`: comments explaining code the CMS has without comments.
+  - `views-labels.spec.ts:16-27`: `actionLabels` repeats `helpers.ts:241` `clickTreeAction`.
+  - `README.md` "What it does" doesn't mention create, rename and delete.

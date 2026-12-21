@@ -16,6 +16,9 @@ export class SharedViewsWorkspaceEditorElement extends UmbLitElement {
 	@state()
 	private _content?: string | null;
 
+	@state()
+	private _isNew?: boolean;
+
 	@query('umb-code-editor')
 	private _codeEditor?: UmbCodeEditorElement;
 
@@ -28,6 +31,9 @@ export class SharedViewsWorkspaceEditorElement extends UmbLitElement {
 			this.#workspaceContext = workspaceContext;
 			this.observe(workspaceContext?.content, (content) => {
 				this._content = content;
+			});
+			this.observe(workspaceContext?.isNew, (isNew) => {
+				this._isNew = isNew;
 			});
 		});
 	}
@@ -46,7 +52,7 @@ export class SharedViewsWorkspaceEditorElement extends UmbLitElement {
 	override render() {
 		return html`
 			<umb-entity-detail-workspace-editor>
-				<umb-workspace-header-name-editable slot="header" readonly></umb-workspace-header-name-editable>
+				<umb-workspace-header-name-editable slot="header" ?readonly=${this._isNew === false}></umb-workspace-header-name-editable>
 				<uui-box>
 					<div slot="header" id="code-editor-menu-container">
 						<uui-button

@@ -44,6 +44,12 @@ internal sealed class ViewFileRepository : IFileRepository, IReadRepository<stri
 		var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(entity.Content ?? string.Empty)).ToArray();
 		using var stream = new MemoryStream(bytes);
 		_fileSystem.AddFile(entity.Path, stream, true);
+
+		// A rename changes the path, so the file under the old one goes.
+		if (entity.OriginalPath is { Length: > 0 } original && original != entity.Path)
+		{
+			_fileSystem.DeleteFile(original);
+		}
 	}
 
 	public void Delete(ViewFile entity) => _fileSystem.DeleteFile(entity.Path);

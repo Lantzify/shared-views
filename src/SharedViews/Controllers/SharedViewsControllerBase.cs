@@ -23,6 +23,26 @@ public abstract class SharedViewsControllerBase : FileSystemManagementController
 					.WithTitle("View not found")
 					.WithDetail("The view was not found.")
 					.Build()),
+				ViewFileOperationStatus.AlreadyExists => BadRequest(problemDetailsBuilder
+					.WithTitle("View already exists")
+					.WithDetail("A view with the same name already exists in this folder.")
+					.Build()),
+				ViewFileOperationStatus.ParentNotFound => BadRequest(problemDetailsBuilder
+					.WithTitle("Parent not found")
+					.WithDetail("The parent is not a folder under Views.")
+					.Build()),
+				ViewFileOperationStatus.InvalidName => BadRequest(problemDetailsBuilder
+					.WithTitle("Invalid name")
+					.WithDetail("The view name is invalid.")
+					.Build()),
+				ViewFileOperationStatus.InvalidFileExtension => BadRequest(problemDetailsBuilder
+					.WithTitle("Invalid file extension")
+					.WithDetail("A view must have the .cshtml extension.")
+					.Build()),
+				ViewFileOperationStatus.PathTooLong => BadRequest(problemDetailsBuilder
+					.WithTitle("Path too long")
+					.WithDetail("The file path is too long.")
+					.Build()),
 				ViewFileOperationStatus.NotAllowed => BadRequest(problemDetailsBuilder
 					.WithTitle("Not allowed")
 					.WithDetail("The path is not a view file this package may change.")

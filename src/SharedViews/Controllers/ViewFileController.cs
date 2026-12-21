@@ -50,6 +50,52 @@ public class ViewFileController : SharedViewsControllerBase
 		return attempt.Success ? Ok() : ViewFileOperationStatusResult(attempt.Status);
 	}
 
+	[HttpPost]
+	[ProducesResponseType(StatusCodes.Status201Created)]
+	[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+	[EndpointSummary("Creates a view file.")]
+	[EndpointDescription("Creates a .cshtml file in a folder under Views, other than Partials.")]
+	public async Task<IActionResult> Create(CancellationToken cancellationToken, CreateViewFileRequestModel createViewModel)
+	{
+		Attempt<ViewFile?, ViewFileOperationStatus> attempt = await _viewFileService.CreateFileAsync(
+			createViewModel.Name,
+			createViewModel.Parent?.Path,
+			createViewModel.Content,
+			CurrentUserKey(_backOfficeSecurityAccessor));
+
+		return attempt.Success ? CreatedAtPath((ViewFileController controller) => nameof(ByPath), VirtualPath(attempt.Result!)) : ViewFileOperationStatusResult(attempt.Status);
+	}
+
+	[HttpPut("{path}/rename")]
+	[ProducesResponseType(StatusCodes.Status201Created)]
+	[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+	[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+	[EndpointSummary("Renames a view file.")]
+	[EndpointDescription("Renames a .cshtml file under Views, other than in Partials, within its folder.")]
+	public async Task<IActionResult> Rename(CancellationToken cancellationToken, string path, RenameViewFileRequestModel renameViewModel)
+	{
+		Attempt<ViewFile?, ViewFileOperationStatus> attempt = await _viewFileService.RenameFileAsync(
+			DecodePath(path),
+			renameViewModel.Name,
+			CurrentUserKey(_backOfficeSecurityAccessor));
+
+		return attempt.Success ? CreatedAtPath((ViewFileController controller) => nameof(ByPath), VirtualPath(attempt.Result!)) : ViewFileOperationStatusResult(attempt.Status);
+	}
+
+	[HttpDelete("{*path}")]
+	[ProducesResponseType(StatusCodes.Status200OK)]
+	[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+	[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+	[EndpointSummary("Deletes a view file.")]
+	[EndpointDescription("Deletes a .cshtml file under Views, other than in Partials.")]
+	public async Task<IActionResult> Delete(CancellationToken cancellationToken, string path)
+	{
+		ViewFileOperationStatus status = await _viewFileService.DeleteFileAsync(DecodePath(path), CurrentUserKey(_backOfficeSecurityAccessor));
+		return status == ViewFileOperationStatus.Success ? Ok() : ViewFileOperationStatusResult(status);
+	}
+
+	private static string VirtualPath(ViewFile file) => "/" + file.Path.Replace(System.IO.Path.DirectorySeparatorChar, '/');
+
 	private static ViewFileResponseModel Map(ViewFile file)
 	{
 		var names = file.Path.Split(System.IO.Path.DirectorySeparatorChar);

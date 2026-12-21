@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { UiHelpers } from '@umbraco-cms/acceptance-test-helpers';
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
 
 export const VIEWS_DIR = join(import.meta.dirname, '../../SharedViews.Web/Views');
@@ -27,6 +28,15 @@ export const apiGet = (page: Page, path: string) =>
 
 export const apiPut = (page: Page, path: string, content: string) =>
 	page.request.put(path, { headers: { Authorization: 'Bearer [redacted]' }, data: { content } });
+
+export const apiPost = (page: Page, name: string, parent: string | null, content = '') =>
+	page.request.post(API, { headers: { Authorization: 'Bearer [redacted]' }, data: { name, parent: parent === null ? null : { path: parent }, content } });
+
+export const apiRename = (page: Page, path: string, name: string) =>
+	page.request.put(`${API}/${encodeURIComponent(path)}/rename`, { headers: { Authorization: 'Bearer [redacted]' }, data: { name } });
+
+export const apiDelete = (page: Page, path: string) =>
+	page.request.delete(`${API}/${encodeURIComponent(path)}`, { headers: { Authorization: 'Bearer [redacted]' } });
 
 // A session shared across tests can lapse: log in again on a 401 and retry the call once.
 export async function apiGetAs(page: Page, path: string, user: { email: string; password: string }) {
@@ -198,4 +208,42 @@ export function isRefusedPath(path: string) {
 	const end = parts.length > start && parts[parts.length - 1] === '' ? parts.length - 1 : parts.length;
 	const names = parts.slice(start, end);
 	return names.some((n) => n === '' || n === '.' || n === '..' || /[:<>"|?*\0-\x1f]/.test(n)) || names[0]?.toLowerCase() === 'partials';
+}
+
+// The Management API has no audit log endpoint for files, so these read umbracoLog from the demo site's database.
+// Only the entries a view operation adds on top of the base's own, which carry the path as their comment.
+function withLog<T>(read: (db: DatabaseSync) => T) {
+	const db = new DatabaseSync(join(VIEWS_DIR, '../umbraco/Data/Umbraco.sqlite.db'), { readOnly: true });
+	try {
+		return read(db);
+	} finally {
+		db.close();
+	}
+}
+
+export const lastAuditId = () =>
+	withLog((db) => (db.prepare('select coalesce(max(id), 0) as id from umbracoLog').get() as { id: number }).id);
+
+export const viewAuditEntriesAfter = (lastId: number) =>
+	withLog(
+		(db) =>
+			db
+				.prepare(
+					"select l.logHeader, l.logComment, u.userEmail from umbracoLog l left join umbracoUser u on u.id = l.userId where l.entityType = 'ViewFile' and l.logComment is not null and l.id > ? order by l.id",
+				)
+				.all(lastId) as { logHeader: string; logComment: string; userEmail: string }[],
+	);
+
+export const SHARED = join(VIEWS_DIR, 'Shared');
+
+// Clicks an action of a tree item. The tree promotes the first actions to buttons next to the item and puts the rest in its "..." menu,
+// where a label ends in an ellipsis when the action opens something.
+export async function clickTreeAction(page: Page, label: string, action: string) {
+	const item = treeItem(page, label).first();
+	await item.locator('#menu-item').first().hover({ force: true });
+	const button = item.locator(`uui-button[label^="${action}"]`).first();
+	if (await button.count()) return button.click();
+
+	await item.locator('#action-modal').first().click({ force: true });
+	await page.locator(`umb-entity-action-list uui-menu-item[label^="${action}"]`).click();
 }

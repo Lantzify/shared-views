@@ -22,7 +22,7 @@ Signed off: 2026-12-20
   Try it: open a file, put the cursor on line 3, build a query, submit, and see the snippet on line 3. Then run the E2E spec for S2 AC6.\
   Depends on: T2.
 
-- [ ] **T4: Create, rename and delete files from the tree and the editor**\
+- [x] **T4: Create, rename and delete files from the tree and the editor**\
   Proves: S1 AC6; S3 AC1–AC9.\
   Builds: `POST`, `PUT {path}/rename` and `DELETE {path}` on `ViewFileController`, with their `Dtos/`. `Controllers/ViewItemController.cs`. Regenerated client. `repository/` item repository and data source. `entity-actions/` create (New file option, with the append-file-extension step from `@umbraco-cms/backoffice/server-file-system`), rename (`renameServerFile` kind, repository on `UmbRenameServerFileRepositoryBase`), delete (`delete` kind). New labels in `en.ts` and `ja.ts`. The S1 AC6 test opens the Views "..." menu, which first gets actions here.\
   Try it: in Shared, create `Footer`, rename it to `SiteFooter`, delete it, then look at the audit log. Then run the E2E specs for S3.\

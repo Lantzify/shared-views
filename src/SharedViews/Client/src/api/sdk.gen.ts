@@ -2,7 +2,7 @@
 
 import type { Client, Options as Options2, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetSharedViewsByPathData, GetSharedViewsByPathErrors, GetSharedViewsByPathResponses, GetSharedViewsTreeAncestorsData, GetSharedViewsTreeAncestorsErrors, GetSharedViewsTreeAncestorsResponses, GetSharedViewsTreeChildrenData, GetSharedViewsTreeChildrenErrors, GetSharedViewsTreeChildrenResponses, GetSharedViewsTreeRootData, GetSharedViewsTreeRootErrors, GetSharedViewsTreeRootResponses, GetSharedViewsTreeSiblingsData, GetSharedViewsTreeSiblingsErrors, GetSharedViewsTreeSiblingsResponses, PutSharedViewsByPathData, PutSharedViewsByPathErrors, PutSharedViewsByPathResponses } from './types.gen';
+import type { DeleteSharedViewsByPathData, DeleteSharedViewsByPathErrors, DeleteSharedViewsByPathResponses, GetSharedViewsByPathData, GetSharedViewsByPathErrors, GetSharedViewsByPathResponses, GetSharedViewsItemData, GetSharedViewsItemErrors, GetSharedViewsItemResponses, GetSharedViewsTreeAncestorsData, GetSharedViewsTreeAncestorsErrors, GetSharedViewsTreeAncestorsResponses, GetSharedViewsTreeChildrenData, GetSharedViewsTreeChildrenErrors, GetSharedViewsTreeChildrenResponses, GetSharedViewsTreeRootData, GetSharedViewsTreeRootErrors, GetSharedViewsTreeRootResponses, GetSharedViewsTreeSiblingsData, GetSharedViewsTreeSiblingsErrors, GetSharedViewsTreeSiblingsResponses, PostSharedViewsData, PostSharedViewsErrors, PostSharedViewsResponses, PutSharedViewsByPathData, PutSharedViewsByPathErrors, PutSharedViewsByPathRenameData, PutSharedViewsByPathRenameErrors, PutSharedViewsByPathRenameResponses, PutSharedViewsByPathResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean> = Options2<TData, ThrowOnError> & {
     /**
@@ -19,6 +19,46 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 };
 
 export class SharedViewsService {
+    /**
+     * Creates a view file.
+     *
+     * Creates a .cshtml file in a folder under Views, other than Partials.
+     */
+    public static postSharedViews<ThrowOnError extends boolean = true>(options?: Options<PostSharedViewsData, ThrowOnError>) {
+        return (options?.client ?? client).post<PostSharedViewsResponses, PostSharedViewsErrors, ThrowOnError>({
+            security: [
+                {
+                    scheme: 'bearer',
+                    type: 'http'
+                }
+            ],
+            url: '/umbraco/management/api/v1/shared-views',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options?.headers
+            }
+        });
+    }
+    
+    /**
+     * Deletes a view file.
+     *
+     * Deletes a .cshtml file under Views, other than in Partials.
+     */
+    public static deleteSharedViewsByPath<ThrowOnError extends boolean = true>(options: Options<DeleteSharedViewsByPathData, ThrowOnError>) {
+        return (options.client ?? client).delete<DeleteSharedViewsByPathResponses, DeleteSharedViewsByPathErrors, ThrowOnError>({
+            security: [
+                {
+                    scheme: 'bearer',
+                    type: 'http'
+                }
+            ],
+            url: '/umbraco/management/api/v1/shared-views/{path}',
+            ...options
+        });
+    }
+    
     /**
      * Gets a view file by path.
      *
@@ -56,6 +96,46 @@ export class SharedViewsService {
                 'Content-Type': 'application/json',
                 ...options.headers
             }
+        });
+    }
+    
+    /**
+     * Renames a view file.
+     *
+     * Renames a .cshtml file under Views, other than in Partials, within its folder.
+     */
+    public static putSharedViewsByPathRename<ThrowOnError extends boolean = true>(options: Options<PutSharedViewsByPathRenameData, ThrowOnError>) {
+        return (options.client ?? client).put<PutSharedViewsByPathRenameResponses, PutSharedViewsByPathRenameErrors, ThrowOnError>({
+            security: [
+                {
+                    scheme: 'bearer',
+                    type: 'http'
+                }
+            ],
+            url: '/umbraco/management/api/v1/shared-views/{path}/rename',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Gets a collection of view items.
+     *
+     * Gets the name and parent of each of the provided paths, leaving out the ones that are not a folder or .cshtml file the tree shows.
+     */
+    public static getSharedViewsItem<ThrowOnError extends boolean = true>(options?: Options<GetSharedViewsItemData, ThrowOnError>) {
+        return (options?.client ?? client).get<GetSharedViewsItemResponses, GetSharedViewsItemErrors, ThrowOnError>({
+            security: [
+                {
+                    scheme: 'bearer',
+                    type: 'http'
+                }
+            ],
+            url: '/umbraco/management/api/v1/shared-views/item',
+            ...options
         });
     }
     

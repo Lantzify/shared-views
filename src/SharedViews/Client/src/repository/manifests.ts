@@ -1,5 +1,11 @@
-import { SHARED_VIEWS_DETAIL_REPOSITORY_ALIAS, SHARED_VIEWS_DETAIL_STORE_ALIAS } from './constants.js';
+import {
+	SHARED_VIEWS_DETAIL_REPOSITORY_ALIAS,
+	SHARED_VIEWS_DETAIL_STORE_ALIAS,
+	SHARED_VIEWS_ITEM_REPOSITORY_ALIAS,
+	SHARED_VIEWS_ITEM_STORE_ALIAS,
+} from './constants.js';
 import { SharedViewsDetailStore } from './detail.store.js';
+import { SharedViewsItemStore } from './item.store.js';
 
 export const manifests: Array<UmbExtensionManifest> = [
 	{
@@ -13,5 +19,17 @@ export const manifests: Array<UmbExtensionManifest> = [
 		alias: SHARED_VIEWS_DETAIL_STORE_ALIAS,
 		name: 'Shared Views Detail Store',
 		api: SharedViewsDetailStore,
+	},
+	{
+		type: 'repository',
+		alias: SHARED_VIEWS_ITEM_REPOSITORY_ALIAS,
+		name: 'Shared Views Item Repository',
+		api: () => import('./item.repository.js'),
+	},
+	{
+		type: 'itemStore',
+		alias: SHARED_VIEWS_ITEM_STORE_ALIAS,
+		name: 'Shared Views Item Store',
+		api: SharedViewsItemStore,
 	},
 ];

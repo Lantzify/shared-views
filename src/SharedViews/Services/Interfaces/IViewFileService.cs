@@ -10,6 +10,15 @@ public interface IViewFileService
 
 	/// <summary>Saves a visible file's content. <see cref="ViewFileOperationStatus.NotAllowed"/> when the path is refused, <see cref="ViewFileOperationStatus.NotFound"/> when it names no visible file.</summary>
 	Task<Attempt<ViewFile?, ViewFileOperationStatus>> UpdateFileAsync(string path, string content, Guid userKey);
+
+	/// <summary>Creates a file in a folder under Views. <see cref="ViewFileOperationStatus.NotAllowed"/> when there is no parent or it is refused (the Views root, Partials), <see cref="ViewFileOperationStatus.ParentNotFound"/> when it is no visible folder.</summary>
+	Task<Attempt<ViewFile?, ViewFileOperationStatus>> CreateFileAsync(string name, string? parentPath, string content, Guid userKey);
+
+	/// <summary>Renames a visible file within its folder. <see cref="ViewFileOperationStatus.NotAllowed"/> when the path is refused, <see cref="ViewFileOperationStatus.NotFound"/> when it names no visible file.</summary>
+	Task<Attempt<ViewFile?, ViewFileOperationStatus>> RenameFileAsync(string path, string newName, Guid userKey);
+
+	/// <summary>Deletes a visible file. <see cref="ViewFileOperationStatus.NotAllowed"/> when the path is refused, <see cref="ViewFileOperationStatus.NotFound"/> when it names no visible file.</summary>
+	Task<ViewFileOperationStatus> DeleteFileAsync(string path, Guid userKey);
 }
 
 public enum ViewFileOperationStatus

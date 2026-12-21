@@ -262,3 +262,35 @@
 - **Decided by:** agent
 - **Why:** S5 (Production mode) is T6's job, and before T6 the editor and Save aren't locked either. T6's plan entry names only the editor's read-only state, so T6 must also disable the Query builder button the way the CMS does (`?disabled` when restricted), so no snippet goes into a read-only file.
 - **Evidence:** `src/SharedViews/Client/src/workspace/workspace-editor.element.ts`; `partial-view-workspace-editor.element.js` in `@umbraco-cms/backoffice` 17.3.0
+
+## 2026-12-21: Name and extension checks run before any existence check
+
+- **Decided by:** agent
+- **Why:** `Shared/notes.txt` exists on the demo site. Checking existence first answered `AlreadyExists` for S3 AC7's `notes.txt` and revealed a file the tree hides. Create and rename now check the name and extension first, so a refusal says nothing about what's on disk.
+- **Evidence:** `src/SharedViews/Services/ViewFileService.cs:163` (`NameStatus`), `views-file-actions.spec.ts` "S3 AC7"
+
+## 2026-12-21: Create sits on folders only, so the Views root has no "..." menu until T5
+
+- **Decided by:** agent
+- **Why:** SPEC R8 puts only Create › Folder on the Views root, and that is T5. The create action follows the CMS's Stylesheet manifests (`create` kind plus an `entityCreateOptionAction`), minus the root. With one create option, Create opens the editor directly, so "New file" isn't shown until T5 adds the Folder option.
+- **Evidence:** `src/SharedViews/Client/src/entity-actions/manifests.ts`
+
+## 2026-12-21: Audit comments name the path, and rename names both
+
+- **Decided by:** agent
+- **Why:** It extends "Each save writes two audit entries": the base still writes its comment-less entry, and the service adds one with the path (`old -> new` for a rename). S3 AC4 counts the entries with a path.
+- **Evidence:** `src/SharedViews/Services/ViewFileService.cs`, `views-file-actions.spec.ts` "S3 AC4"
+
+## 2026-12-21: S1 AC6 counts as proved by T4's test
+
+- **Decided by:** user
+- **Why:** The 2026-12-20 move to T4 assumed the Views "..." menu gets actions in T4, but the root's menu comes with T5. T4's test reads Shared's and `_Layout.cshtml`'s menus and the Japanese tree label, and can't fail on the new "New file" label. The user chose to count it as done in T4 rather than move it to T5.
+- **Dropped:** Moving S1 AC6 back to T5, reading "新しいファイル" in the root's Create dialog.
+- **Evidence:** `src/SharedViews.E2E/tests/views-labels.spec.ts`; T4 review
+
+## 2026-12-21: The label test resets the demo user to `en-US`
+
+- **Decided by:** user
+- **Why:** The seeded Settings user has no language set, so `en-US` is its default. Remembering the original language (one line) was offered and left.
+- **Dropped:** Restoring the user's original language.
+- **Evidence:** `src/SharedViews.E2E/tests/views-labels.spec.ts:32`, `src/SharedViews.Web/Composers/DemoUsersComposer.cs`

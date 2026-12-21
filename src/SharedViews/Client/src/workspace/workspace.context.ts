@@ -9,7 +9,8 @@ import type { IRoutingInfo, PageComponent } from '@umbraco-cms/backoffice/router
 import type { UmbRoutableWorkspaceContext, UmbSubmittableWorkspaceContext } from '@umbraco-cms/backoffice/workspace';
 import { UmbLocalizationController } from '@umbraco-cms/backoffice/localization-api';
 import { UMB_NOTIFICATION_CONTEXT } from '@umbraco-cms/backoffice/notification';
-import { UmbEntityNamedDetailWorkspaceContextBase } from '@umbraco-cms/backoffice/workspace';
+import { UmbEntityNamedDetailWorkspaceContextBase, UmbWorkspaceIsNewRedirectController } from '@umbraco-cms/backoffice/workspace';
+import { UmbServerFileRenameWorkspaceRedirectController } from '@umbraco-cms/backoffice/server-file-system';
 
 export class SharedViewsWorkspaceContext
 	extends UmbEntityNamedDetailWorkspaceContextBase<SharedViewsFileDetailModel, SharedViewsDetailRepository>
@@ -28,10 +29,20 @@ export class SharedViewsWorkspaceContext
 
 		this.routes.setRoutes([
 			{
+				path: 'create/parent/:entityType/:parentUnique',
+				component: SharedViewsWorkspaceEditorElement,
+				setup: async (_component: PageComponent, info: IRoutingInfo) => {
+					const parentUnique = info.match.params.parentUnique === 'null' ? null : info.match.params.parentUnique;
+					await this.createScaffold({ parent: { entityType: info.match.params.entityType, unique: parentUnique } });
+					new UmbWorkspaceIsNewRedirectController(this, this, this.getHostElement().shadowRoot!.querySelector('umb-router-slot')!);
+				},
+			},
+			{
 				path: 'edit/:unique',
 				component: SharedViewsWorkspaceEditorElement,
 				setup: (_component: PageComponent, info: IRoutingInfo) => {
 					this.load(info.match.params.unique);
+					new UmbServerFileRenameWorkspaceRedirectController(this, this, this.getHostElement().shadowRoot!.querySelector('umb-router-slot')!);
 				},
 			},
 		]);

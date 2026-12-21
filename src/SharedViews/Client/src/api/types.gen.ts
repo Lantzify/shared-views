@@ -4,6 +4,12 @@ export type ClientOptions = {
     baseUrl: 'https://localhost:44362' | (string & {});
 };
 
+export type CreateViewFileRequestModel = {
+    name: string;
+    parent?: FileSystemFolderModel | null;
+    content: string;
+};
+
 export type FileSystemFolderModel = {
     path: string;
 };
@@ -30,6 +36,10 @@ export type ProblemDetails = {
     [key: string]: unknown | string | null | string | null | number | null | string | null | string | null | undefined;
 };
 
+export type RenameViewFileRequestModel = {
+    name: string;
+};
+
 export type SubsetFileSystemTreeItemPresentationModel = {
     totalBefore: number;
     totalAfter: number;
@@ -45,6 +55,81 @@ export type ViewFileResponseModel = {
     name: string;
     parent?: FileSystemFolderModel | null;
     content: string;
+};
+
+export type ViewItemResponseModel = {
+    path: string;
+    name: string;
+    parent?: FileSystemFolderModel | null;
+    isFolder: boolean;
+};
+
+export type PostSharedViewsData = {
+    body?: CreateViewFileRequestModel;
+    path?: never;
+    query?: never;
+    url: '/umbraco/management/api/v1/shared-views';
+};
+
+export type PostSharedViewsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type PostSharedViewsError = PostSharedViewsErrors[keyof PostSharedViewsErrors];
+
+export type PostSharedViewsResponses = {
+    /**
+     * Created
+     */
+    201: unknown;
+};
+
+export type DeleteSharedViewsByPathData = {
+    body?: never;
+    path: {
+        path: string;
+    };
+    query?: never;
+    url: '/umbraco/management/api/v1/shared-views/{path}';
+};
+
+export type DeleteSharedViewsByPathErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type DeleteSharedViewsByPathError = DeleteSharedViewsByPathErrors[keyof DeleteSharedViewsByPathErrors];
+
+export type DeleteSharedViewsByPathResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
 };
 
 export type GetSharedViewsByPathData = {
@@ -118,6 +203,72 @@ export type PutSharedViewsByPathResponses = {
      */
     200: unknown;
 };
+
+export type PutSharedViewsByPathRenameData = {
+    body?: RenameViewFileRequestModel;
+    path: {
+        path: string;
+    };
+    query?: never;
+    url: '/umbraco/management/api/v1/shared-views/{path}/rename';
+};
+
+export type PutSharedViewsByPathRenameErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetails;
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+    /**
+     * Not Found
+     */
+    404: ProblemDetails;
+};
+
+export type PutSharedViewsByPathRenameError = PutSharedViewsByPathRenameErrors[keyof PutSharedViewsByPathRenameErrors];
+
+export type PutSharedViewsByPathRenameResponses = {
+    /**
+     * Created
+     */
+    201: unknown;
+};
+
+export type GetSharedViewsItemData = {
+    body?: never;
+    path?: never;
+    query?: {
+        path?: Array<string>;
+    };
+    url: '/umbraco/management/api/v1/shared-views/item';
+};
+
+export type GetSharedViewsItemErrors = {
+    /**
+     * The resource is protected and requires an authentication token
+     */
+    401: unknown;
+    /**
+     * The authenticated user does not have access to this resource
+     */
+    403: unknown;
+};
+
+export type GetSharedViewsItemResponses = {
+    /**
+     * OK
+     */
+    200: Array<ViewItemResponseModel>;
+};
+
+export type GetSharedViewsItemResponse = GetSharedViewsItemResponses[keyof GetSharedViewsItemResponses];
 
 export type GetSharedViewsTreeAncestorsData = {
     body?: never;

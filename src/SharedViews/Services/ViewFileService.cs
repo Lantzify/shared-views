@@ -80,10 +80,99 @@ internal sealed class ViewFileService : FileServiceOperationBase<ViewFileReposit
 		}
 
 		Attempt<ViewFile?, ViewFileOperationStatus> result = await HandleUpdateAsync(real, content, userKey);
+		return await AuditPathAsync(result, AuditType.Save, userKey, Slashes(real));
+	}
+
+	public async Task<Attempt<ViewFile?, ViewFileOperationStatus>> CreateFileAsync(string name, string? parentPath, string content, Guid userKey)
+	{
+		// Files never sit at the Views root (SPEC R8), and a parent the path rule refuses is not allowed either.
+		if (ViewPath.Parse(parentPath) is not { Length: > 0 })
+		{
+			return Attempt.FailWithStatus<ViewFile?, ViewFileOperationStatus>(ViewFileOperationStatus.NotAllowed, null);
+		}
+
+		if (NameStatus(name) is { } nameStatus)
+		{
+			return Attempt.FailWithStatus<ViewFile?, ViewFileOperationStatus>(nameStatus, null);
+		}
+
+		if (_viewTreeService.ResolveFolder(parentPath!) is not { } parent)
+		{
+			return Attempt.FailWithStatus<ViewFile?, ViewFileOperationStatus>(ViewFileOperationStatus.ParentNotFound, null);
+		}
+
+		// The file system's own check follows the platform's casing, so the walk answers for names that differ only in case (SPEC R4).
+		if (_viewTreeService.IsVisible(Path.Join(parent, name)))
+		{
+			return Attempt.FailWithStatus<ViewFile?, ViewFileOperationStatus>(ViewFileOperationStatus.AlreadyExists, null);
+		}
+
+		Attempt<ViewFile?, ViewFileOperationStatus> result = await HandleCreateAsync(name, parent, content, userKey);
+		return await AuditPathAsync(result, AuditType.Save, userKey, result.Result is { } created ? Slashes(created.Path) : string.Empty);
+	}
+
+	public async Task<Attempt<ViewFile?, ViewFileOperationStatus>> RenameFileAsync(string path, string newName, Guid userKey)
+	{
+		if (ViewPath.Parse(path) is null)
+		{
+			return Attempt.FailWithStatus<ViewFile?, ViewFileOperationStatus>(ViewFileOperationStatus.NotAllowed, null);
+		}
+
+		if (_viewTreeService.ResolveFile(path) is not { } real)
+		{
+			return Attempt.FailWithStatus<ViewFile?, ViewFileOperationStatus>(ViewFileOperationStatus.NotFound, null);
+		}
+
+		if (NameStatus(newName) is { } nameStatus)
+		{
+			return Attempt.FailWithStatus<ViewFile?, ViewFileOperationStatus>(nameStatus, null);
+		}
+
+		if (_viewTreeService.IsVisible(Path.Join(Path.GetDirectoryName(real), newName)))
+		{
+			return Attempt.FailWithStatus<ViewFile?, ViewFileOperationStatus>(ViewFileOperationStatus.AlreadyExists, null);
+		}
+
+		Attempt<ViewFile?, ViewFileOperationStatus> result = await HandleRenameAsync(real, newName, userKey);
+		return await AuditPathAsync(result, AuditType.Save, userKey, $"{Slashes(real)} -> {(result.Result is { } renamed ? Slashes(renamed.Path) : string.Empty)}");
+	}
+
+	public async Task<ViewFileOperationStatus> DeleteFileAsync(string path, Guid userKey)
+	{
+		if (ViewPath.Parse(path) is null)
+		{
+			return ViewFileOperationStatus.NotAllowed;
+		}
+
+		if (_viewTreeService.ResolveFile(path) is not { } real)
+		{
+			return ViewFileOperationStatus.NotFound;
+		}
+
+		ViewFileOperationStatus status = await HandleDeleteAsync(real, userKey);
+		if (status == ViewFileOperationStatus.Success)
+		{
+			await _auditService.AddAsync(AuditType.Delete, userKey, -1, EntityType, comment: Slashes(real));
+		}
+
+		return status;
+	}
+
+	// Checked before the name is looked up, so a refusal never depends on what is on disk: an existing notes.txt is no reason to say AlreadyExists.
+	// A valid name is one that ViewPath.Parse reads as one name and nothing else: no separator, no dot segment, no stream, no drive.
+	private static ViewFileOperationStatus? NameStatus(string name) =>
+		ViewPath.Parse(name) is not [var single] || single != name ? ViewFileOperationStatus.InvalidName
+		: !ViewPath.IsViewFile(name) ? ViewFileOperationStatus.InvalidFileExtension
+		: null;
+
+	private static string Slashes(string path) => path.Replace(Path.DirectorySeparatorChar, '/');
+
+	// The base's audit entry names no file, so a second one carries the path (SPEC R7).
+	private async Task<Attempt<ViewFile?, ViewFileOperationStatus>> AuditPathAsync(Attempt<ViewFile?, ViewFileOperationStatus> result, AuditType type, Guid userKey, string comment)
+	{
 		if (result.Success)
 		{
-			// The base's audit entry names no file, so this one carries the path (SPEC R7).
-			await _auditService.AddAsync(AuditType.Save, userKey, -1, EntityType, comment: real.Replace(Path.DirectorySeparatorChar, '/'));
+			await _auditService.AddAsync(type, userKey, -1, EntityType, comment: comment);
 		}
 
 		return result;
