@@ -34,7 +34,7 @@ Signed off: 2026-12-20
   Try it: create `Components` at the root and `EditorTemplates` in Shared, then delete `EditorTemplates`. Then run the E2E specs for S4.\
   Depends on: T4.
 
-- [ ] **T6: Production mode locks Views the way it locks Partial Views**\
+- [x] **T6: Production mode locks Views the way it locks Partial Views**\
   Proves: S5 AC1–AC5.\
   Builds: the Production-mode check (`IOptions<RuntimeSettings>`) in `ViewFileService` and `ViewFolderService`, returning `NotAllowedInProductionMode`. `Umb.Condition.Server.IsProductionMode` (`match: false`) on the create, rename, delete, folder and folderDelete actions and on Save. The code-editor view goes read-only from `UMB_SERVER_CONTEXT`'s `isProductionMode`. The copied "Production mode" workspace action (`match: true`), using `template_productionMode` and `template_runtimeModeProduction`. A README line on what Production mode does.\
   Try it: set `Umbraco:CMS:Runtime:Mode` to `Production` on `SharedViews.Web` (with views precompiled, as Production needs), restart, and open a file and each "..." menu. Then run the E2E specs for S5.\

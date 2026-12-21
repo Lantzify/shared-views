@@ -4,7 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "test": "playwright test"
+    "test": "playwright test",
+    "test:production": "playwright test --config playwright.production.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.0",

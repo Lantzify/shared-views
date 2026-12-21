@@ -6,6 +6,10 @@ import {
 	SHARED_VIEWS_ITEM_REPOSITORY_ALIAS,
 } from '../repository/constants.js';
 import { SHARED_VIEWS_RENAME_REPOSITORY_ALIAS } from './rename/constants.js';
+import { UMB_IS_SERVER_PRODUCTION_MODE_CONDITION_ALIAS } from '@umbraco-cms/backoffice/server';
+
+// Views are read-only in Production mode, as Partial Views are.
+const notInProductionMode = [{ alias: UMB_IS_SERVER_PRODUCTION_MODE_CONDITION_ALIAS, match: false }];
 
 // The CMS's folder kind types aren't exported, so the meta it adds is typed here.
 const folderCreateOption: ManifestEntityCreateOptionAction<MetaEntityCreateOptionAction & { folderRepositoryAlias: string }> = {
@@ -35,6 +39,7 @@ export const manifests: Array<UmbExtensionManifest> = [
 			label: '#actions_create',
 			additionalOptions: true,
 		},
+		conditions: notInProductionMode,
 	},
 	{
 		type: 'entityCreateOptionAction',
@@ -59,6 +64,7 @@ export const manifests: Array<UmbExtensionManifest> = [
 		meta: {
 			folderRepositoryAlias: SHARED_VIEWS_FOLDER_REPOSITORY_ALIAS,
 		},
+		conditions: notInProductionMode,
 	},
 	{
 		type: 'repository',
@@ -76,6 +82,7 @@ export const manifests: Array<UmbExtensionManifest> = [
 			renameRepositoryAlias: SHARED_VIEWS_RENAME_REPOSITORY_ALIAS,
 			itemRepositoryAlias: SHARED_VIEWS_ITEM_REPOSITORY_ALIAS,
 		},
+		conditions: notInProductionMode,
 	},
 	{
 		type: 'entityAction',
@@ -87,5 +94,6 @@ export const manifests: Array<UmbExtensionManifest> = [
 			detailRepositoryAlias: SHARED_VIEWS_DETAIL_REPOSITORY_ALIAS,
 			itemRepositoryAlias: SHARED_VIEWS_ITEM_REPOSITORY_ALIAS,
 		},
+		conditions: notInProductionMode,
 	},
 ];

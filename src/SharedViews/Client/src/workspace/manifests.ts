@@ -1,6 +1,7 @@
 import { SHARED_VIEWS_MENU_ITEM_ALIAS } from '../tree/constants.js';
 import { SHARED_VIEWS_FILE_WORKSPACE_ALIAS, SHARED_VIEWS_FOLDER_WORKSPACE_ALIAS } from './constants.js';
 import { SHARED_VIEWS_FILE_ENTITY_TYPE, SHARED_VIEWS_FOLDER_ENTITY_TYPE } from '../entity.js';
+import { UMB_IS_SERVER_PRODUCTION_MODE_CONDITION_ALIAS } from '@umbraco-cms/backoffice/server';
 import { UMB_WORKSPACE_CONDITION_ALIAS, UmbSubmitWorkspaceAction } from '@umbraco-cms/backoffice/workspace';
 
 const workspaceCondition = { alias: UMB_WORKSPACE_CONDITION_ALIAS, match: SHARED_VIEWS_FILE_WORKSPACE_ALIAS };
@@ -37,7 +38,16 @@ export const manifests: Array<UmbExtensionManifest> = [
 			look: 'primary',
 			color: 'positive',
 		},
-		conditions: [workspaceCondition],
+		conditions: [workspaceCondition, { alias: UMB_IS_SERVER_PRODUCTION_MODE_CONDITION_ALIAS, match: false }],
+	},
+	{
+		type: 'workspaceAction',
+		alias: 'SharedViews.WorkspaceAction.ProductionMode',
+		name: 'Shared Views Production Mode',
+		api: () => import('./production-mode.workspace-action.js'),
+		element: () => import('./production-mode.workspace-action.element.js'),
+		weight: 60,
+		conditions: [workspaceCondition, { alias: UMB_IS_SERVER_PRODUCTION_MODE_CONDITION_ALIAS, match: true }],
 	},
 	{
 		type: 'workspaceContext',

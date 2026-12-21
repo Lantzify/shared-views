@@ -1,9 +1,11 @@
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using SharedViews.Helpers;
 using SharedViews.Models;
 using SharedViews.Notifications;
 using SharedViews.Services.Interfaces;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Configuration.Models;
 using Umbraco.Cms.Core.Events;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Notifications;
@@ -16,6 +18,7 @@ internal sealed class ViewFileService : FileServiceOperationBase<ViewFileReposit
 {
 	private readonly IViewTreeService _viewTreeService;
 	private readonly IAuditService _auditService;
+	private readonly IOptions<RuntimeSettings> _runtimeSettings;
 
 	public ViewFileService(
 		ICoreScopeProvider provider,
@@ -25,12 +28,16 @@ internal sealed class ViewFileService : FileServiceOperationBase<ViewFileReposit
 		ILogger<StylesheetService> logger,
 		IUserIdKeyResolver userIdKeyResolver,
 		IAuditService auditService,
-		IViewTreeService viewTreeService)
+		IViewTreeService viewTreeService,
+		IOptions<RuntimeSettings> runtimeSettings)
 		: base(provider, loggerFactory, eventMessagesFactory, repository, logger, userIdKeyResolver, auditService)
 	{
 		_viewTreeService = viewTreeService;
 		_auditService = auditService;
+		_runtimeSettings = runtimeSettings;
 	}
+
+	private bool IsProductionMode => _runtimeSettings.Value.Mode == RuntimeMode.Production;
 
 	protected override string[] AllowedFileExtensions { get; } = [".cshtml"];
 
@@ -68,6 +75,11 @@ internal sealed class ViewFileService : FileServiceOperationBase<ViewFileReposit
 
 	public async Task<Attempt<ViewFile?, ViewFileOperationStatus>> UpdateFileAsync(string path, string content, Guid userKey)
 	{
+		if (IsProductionMode)
+		{
+			return Attempt.FailWithStatus<ViewFile?, ViewFileOperationStatus>(ViewFileOperationStatus.NotAllowedInProductionMode, null);
+		}
+
 		if (ViewPath.Parse(path) is null)
 		{
 			return Attempt.FailWithStatus<ViewFile?, ViewFileOperationStatus>(ViewFileOperationStatus.NotAllowed, null);
@@ -85,6 +97,11 @@ internal sealed class ViewFileService : FileServiceOperationBase<ViewFileReposit
 
 	public async Task<Attempt<ViewFile?, ViewFileOperationStatus>> CreateFileAsync(string name, string? parentPath, string content, Guid userKey)
 	{
+		if (IsProductionMode)
+		{
+			return Attempt.FailWithStatus<ViewFile?, ViewFileOperationStatus>(ViewFileOperationStatus.NotAllowedInProductionMode, null);
+		}
+
 		// Files never sit at the Views root (SPEC R8), and a parent the path rule refuses is not allowed either.
 		if (ViewPath.Parse(parentPath) is not { Length: > 0 })
 		{
@@ -113,6 +130,11 @@ internal sealed class ViewFileService : FileServiceOperationBase<ViewFileReposit
 
 	public async Task<Attempt<ViewFile?, ViewFileOperationStatus>> RenameFileAsync(string path, string newName, Guid userKey)
 	{
+		if (IsProductionMode)
+		{
+			return Attempt.FailWithStatus<ViewFile?, ViewFileOperationStatus>(ViewFileOperationStatus.NotAllowedInProductionMode, null);
+		}
+
 		if (ViewPath.Parse(path) is null)
 		{
 			return Attempt.FailWithStatus<ViewFile?, ViewFileOperationStatus>(ViewFileOperationStatus.NotAllowed, null);
@@ -139,6 +161,11 @@ internal sealed class ViewFileService : FileServiceOperationBase<ViewFileReposit
 
 	public async Task<ViewFileOperationStatus> DeleteFileAsync(string path, Guid userKey)
 	{
+		if (IsProductionMode)
+		{
+			return ViewFileOperationStatus.NotAllowedInProductionMode;
+		}
+
 		if (ViewPath.Parse(path) is null)
 		{
 			return ViewFileOperationStatus.NotAllowed;

@@ -51,6 +51,10 @@ public abstract class SharedViewsControllerBase : FileSystemManagementController
 					.WithTitle("Not empty")
 					.WithDetail("The folder is not empty and can therefore not be deleted.")
 					.Build()),
+				ViewFileOperationStatus.NotAllowedInProductionMode => BadRequest(problemDetailsBuilder
+					.WithTitle("Not allowed in production mode")
+					.WithDetail("View modifications are not allowed when running in production mode.")
+					.Build()),
 				ViewFileOperationStatus.CancelledByNotification => BadRequest(problemDetailsBuilder
 					.WithTitle("Cancelled by notification")
 					.WithDetail("A notification handler cancelled the operation.")

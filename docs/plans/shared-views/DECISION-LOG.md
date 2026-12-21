@@ -333,3 +333,16 @@
 - **Why:** The suite intermittently hung: the server stopped answering for ~30 s. The cause is inferred, not captured: under load, `DatabaseServerMessenger.Sync()` waited minutes on SQLite's write lock (-348) while the database had grown to ~100 MB with ~20,000 test-login tokens and stale cache instructions, which come back after every run because Playwright kills the server. `clean-db.ts` empties tokens, authorizations, logins, cache instructions and `umbracoLastSynced` before the site starts (one cold boot per run), and resets the demo users to `en-US`. Users, `umbracoLog` and seeded views stay.
 - **Dropped:** Logging in once per run (the single-use refresh token makes shared auth state stale). A fresh database per run (needs a template kept up to date). `TimeToRetainInstructions` in config (the cleanup already empties the table, and the CMS reads it under `Umbraco:CMS:Global`).
 - **Evidence:** `src/SharedViews.E2E/clean-db.ts`, `playwright.config.ts` `webServer`; Umbraco log "No last synced Id found ... A cold boot will be triggered"; T5 review rounds 4–6
+
+## 2026-12-21: The Production condition sits on Create, not on its options
+
+- **Decided by:** agent
+- **Why:** As in the CMS's Partial View manifests, `Umb.Condition.Server.IsProductionMode` (`match: false`) is on the Create action, not on the "New file" and "Folder" options, which are only reachable through Create.
+- **Evidence:** `src/SharedViews/Client/src/entity-actions/manifests.ts`; T6 review against `release-17.3.0`
+
+## 2026-12-21: Production-mode tests run as a second Playwright config
+
+- **Decided by:** agent
+- **Why:** The Production site (`dotnet run -c Release` with `Umbraco__CMS__Runtime__Mode=Production` and the overrides Umbraco's Production validators require) can't run beside the Development site: they share the SQLite database and the port. `playwright.production.config.ts` spreads the base config, runs only `views-production.spec.ts` after the main suite, and still runs `clean-db.ts` first. `npm run test:production` runs it.
+- **Dropped:** A second project in one config.
+- **Evidence:** `src/SharedViews.E2E/playwright.production.config.ts`, `package.json` `test:production`

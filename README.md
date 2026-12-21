@@ -10,6 +10,7 @@ Settings only lists Templates and Partial Views. Everything else under `Views`, 
 - Opens a file in the same code editor Partial Views use.
 - Saves to disk and adds an audit log entry with the user and the path.
 - Only users with the Settings section get in. Everyone else is refused.
+- In `Production` runtime mode, views are read-only, as Partial Views are: no Create, Rename, Delete or Save, and the API refuses writes. Open files show a "Production mode" tag.
 
 Files directly in `~/Views` (templates, `_ViewImports.cshtml`) and everything in `Partials` stay with Templates and Partial Views.
 

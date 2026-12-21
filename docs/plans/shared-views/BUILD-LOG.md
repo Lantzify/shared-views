@@ -113,3 +113,17 @@ What each task built and how its review went, newest last. A task's commit has i
   - Round 1: the one full run went through `ResolveFolder` only, so the walk's file step went unchecked.
 - **Edge cases left as they are (user):** removing the test link fails off Windows (the suite is Windows-only already, and comments say "every OS"); a stopped run leaves a small temp folder under `tmpdir()`; a real folder named `LinkHidden` in Views stops the link tests with a clear error. Older and unchanged: refused file writes in `views-file-paths.spec.ts:129` and `views-file-actions.spec.ts:159-185` compare files only, so an empty folder left behind would go unseen.
 - **Nits:** `helpers.ts:201` restates the signature; the "on every OS" comments.
+
+## T6: Production mode locks Views the way it locks Partial Views
+
+- **Built:** in Production mode, every write (file update, create, rename, delete; folder create and delete) answers 400 `NotAllowedInProductionMode` before any other check, as `PartialViewService` does; reads stay open. In the backoffice, Create, Rename, Delete, Delete folder and Save are hidden, the editor and name are read-only, the Query builder button is disabled, and the CMS's "Production mode" tag opens its explanation. `README.md` says what Production mode does. A second Playwright config runs the site in Production mode (`npm run test:production`).
+- **Tests:** 6 written, each failed first except S5 AC4, a guard on reads; the reviewer also saw AC1–AC3 fail against the Development site. One test loops 6 write endpoints. Main suite unchanged at 226 cases; Production suite 6; 43 NUnit.
+  - `S5 AC1: no Create, Rename or Delete on the "..." menus of Views, Shared and _Layout.cshtml`
+  - `S5 AC2: editor read-only and no Save button` and `S5 AC2: Query builder button disabled`
+  - `S5 AC3: clicking the tag opens the CMS explanation`
+  - `S5 AC4: GET Shared/_Layout.cshtml answers 200`
+  - `S5 AC5: the six write endpoints each answer 400 NotAllowedInProductionMode and change nothing`
+- **Review:** PASS in round 1.
+- **Shortcuts kept:** S5 AC1 checks only that no action shows, with no positive control (none within reach); the CMS tag is found by `umb-workspace-footer uui-tag`, since the CMS gives it no accessible name.
+- **For the whole-feature review's first fix round (user):** `views-production.spec.ts:96` should clear a leftover `Shared/ProductionEmpty` from a stopped run; `:74` should wait for the footer tag before checking there's no Save button.
+- **Nits:** `package.json:8`: a full run is `npm test` plus `npm run test:production`, and nothing says so; `IsProductionMode` is in both `ViewFileService.cs:40` and `ViewFolderService.cs:22`; the XML docs in `IViewFileService.cs:10-22` and `IViewFolderService` don't list `NotAllowedInProductionMode`; `entity-actions/manifests.ts:11` comment restates the code.

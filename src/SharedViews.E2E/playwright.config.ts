@@ -5,6 +5,7 @@ process.env.URL ??= 'https://localhost:44362';
 
 export default defineConfig({
 	testDir: './tests',
+	testIgnore: 'views-production.spec.ts',
 	workers: 1,
 	webServer: {
 		command: 'node clean-db.ts && dotnet run --project ../SharedViews.Web --no-launch-profile --urls https://localhost:44362',

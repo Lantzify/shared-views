@@ -33,4 +33,5 @@ public enum ViewFileOperationStatus
 	NotFound,
 	NotAllowed,
 	NotEmpty,
+	NotAllowedInProductionMode,
 }

@@ -1,6 +1,8 @@
+using Microsoft.Extensions.Options;
 using SharedViews.Helpers;
 using SharedViews.Services.Interfaces;
 using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.Configuration.Models;
 
 namespace SharedViews.Services;
 
@@ -8,18 +10,27 @@ internal sealed class ViewFolderService : IViewFolderService
 {
 	private readonly ViewFileRepository _repository;
 	private readonly IViewTreeService _viewTreeService;
+	private readonly IOptions<RuntimeSettings> _runtimeSettings;
 
-	public ViewFolderService(ViewFileRepository repository, IViewTreeService viewTreeService)
+	public ViewFolderService(ViewFileRepository repository, IViewTreeService viewTreeService, IOptions<RuntimeSettings> runtimeSettings)
 	{
 		_repository = repository;
 		_viewTreeService = viewTreeService;
+		_runtimeSettings = runtimeSettings;
 	}
+
+	private bool IsProductionMode => _runtimeSettings.Value.Mode == RuntimeMode.Production;
 
 	// Only a path the tree service resolved reaches the repository, so only names it listed are ever opened.
 	public Task<string?> GetFolderAsync(string path) => Task.FromResult(_viewTreeService.ResolveFolder(path));
 
 	public Task<Attempt<string?, ViewFileOperationStatus>> CreateFolderAsync(string name, string? parentPath)
 	{
+		if (IsProductionMode)
+		{
+			return Task.FromResult(Failed(ViewFileOperationStatus.NotAllowedInProductionMode));
+		}
+
 		// No parent is the Views root, which Parse reads as no names.
 		if (ViewPath.Parse(parentPath ?? string.Empty) is not { } parentNames)
 		{
@@ -55,6 +66,11 @@ internal sealed class ViewFolderService : IViewFolderService
 
 	public Task<ViewFileOperationStatus> DeleteFolderAsync(string path)
 	{
+		if (IsProductionMode)
+		{
+			return Task.FromResult(ViewFileOperationStatus.NotAllowedInProductionMode);
+		}
+
 		if (ViewPath.Parse(path) is null)
 		{
 			return Task.FromResult(ViewFileOperationStatus.NotAllowed);
