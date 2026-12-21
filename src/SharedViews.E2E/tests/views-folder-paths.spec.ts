@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { existsSync, rmSync } from 'node:fs';
-import { VIEWS_DIR, admin, apiDeleteFolder, apiGetFolder, apiPostFolder, hiddenPaths, isRefusedPath, login, restoreViews, snapshotViews, viewsFolders } from './helpers';
+import { API, VIEWS_DIR, admin, apiDeleteFolder, apiGet, apiGetFolder, apiPostFolder, LINK, createLink, hiddenPaths, isRefusedPath, login, restoreViews, snapshotViews, viewsFolders } from './helpers';
 
 // These only call the API, so the admin logs in once for the file instead of once per test.
 let page: Page;
@@ -25,34 +25,54 @@ test.afterAll(async () => {
 
 const siteViews = VIEWS_DIR.replaceAll('\\', '/');
 
-// Folder create is the endpoint where a refusal matters most, so its parent takes the whole list of T1 paths.
-// GET and DELETE take two paths each: Partials. shows the name-by-name walk, Partials/blockgrid only that the parser refuses it first.
+// The whole hiddenPaths list runs here once, the other endpoints take two cases each (views-file-paths.spec.ts, views-tree-paths.spec.ts).
+// POST folder's parent shows ViewPath.Parse refuses a path (NotAllowed) and that the name-by-name walk finds no folder.
+// File GET shows the walk finds no file either, which the parent's ParentNotFound can't tell from a path that resolves to a file.
+// The HTTP client or Kestrel answers these before the endpoint is reached: dot segments are resolved in the URL and a NUL is a bad request.
+const answeredBeforeTheEndpoint = ['.', '..', 'Shared/a\0b'];
+
 for (const path of hiddenPaths) {
 	const [status, operationStatus] = isRefusedPath(path) ? [400, 'NotAllowed'] : [400, 'ParentNotFound'];
-	test(`R2: POST folder answers ${status} ${operationStatus} for the parent ${JSON.stringify(path)}`, async () => {
+	test(`R2: POST folder answers ${status} ${operationStatus} for the parent ${JSON.stringify(path)}, and file GET answers 404 NotFound`, async () => {
 		const response = await apiPostFolder(page, 'Bypass', path);
 
 		expect(response.status()).toBe(status);
 		expect(await response.json()).toMatchObject({ operationStatus });
+
+		const file = await apiGet(page, `${API}/${encodeURIComponent(path)}`);
+		if (answeredBeforeTheEndpoint.includes(path)) return expect([400, 404]).toContain(file.status());
+
+		// A missing route is a bare 404 too, so the body shows the endpoint answered.
+		expect(file.status()).toBe(404);
+		expect(await file.json()).toMatchObject({ operationStatus: 'NotFound' });
 	});
 }
 
-// 'Partials.' is well formed, so only the walk can hide it (Windows drops the dot): the parser refuses 'Partials/blockgrid' before the walk runs.
-for (const path of ['Partials/blockgrid', 'Partials.']) {
-	test(`R2: GET folder answers 404 NotFound for ${JSON.stringify(path)}`, async () => {
-		const response = await apiGetFolder(page, path);
-		expect(response.status()).toBe(404);
-		expect(await response.json()).toMatchObject({ operationStatus: 'NotFound' });
+// GET and DELETE take two paths each: Partials/blockgrid shows the parser refuses it first, a link in Views that the walk is asked (the link exists on disk, only the walk hides it, on every OS).
+let removeLink: (() => void) | undefined;
+test.describe('R2: a folder path the parser refuses, and a link only the walk hides', () => {
+	test.beforeAll(() => {
+		removeLink = createLink();
 	});
 
-	// A refused spelling is 400, and any other hidden path is 404, so a delete never reaches Partials, which holds blockgrid.
-	const [status, operationStatus] = isRefusedPath(path) ? [400, 'NotAllowed'] : [404, 'NotFound'];
-	test(`R2: DELETE folder answers ${status} ${operationStatus} for ${JSON.stringify(path)}`, async () => {
-		const response = await apiDeleteFolder(page, path);
-		expect(response.status()).toBe(status);
-		expect(await response.json()).toMatchObject({ operationStatus });
-	});
-}
+	test.afterAll(() => removeLink?.());
+
+	for (const path of ['Partials/blockgrid', LINK]) {
+		test(`GET folder answers 404 NotFound for ${JSON.stringify(path)}`, async () => {
+			const response = await apiGetFolder(page, path);
+			expect(response.status()).toBe(404);
+			expect(await response.json()).toMatchObject({ operationStatus: 'NotFound' });
+		});
+
+		// A refused spelling is 400, and any other hidden path is 404, so a delete never reaches Partials, which holds blockgrid.
+		const [status, operationStatus] = isRefusedPath(path) ? [400, 'NotAllowed'] : [404, 'NotFound'];
+		test(`DELETE folder answers ${status} ${operationStatus} for ${JSON.stringify(path)}`, async () => {
+			const response = await apiDeleteFolder(page, path);
+			expect(response.status()).toBe(status);
+			expect(await response.json()).toMatchObject({ operationStatus });
+		});
+	}
+});
 
 // A name is one name: anything that reaches another folder, or names a stream or a drive, is refused whatever the parent.
 // A trailing dot or space is out too: Windows drops it, so the folder made would not have the name asked for.
@@ -82,14 +102,13 @@ const badNames = [
 	`${siteViews}/Bypass`,
 ];
 
-for (const name of badNames) {
-	for (const parent of [null, 'Shared']) {
-		test(`R2: POST folder answers 400 InvalidName for the name ${JSON.stringify(name)} under ${JSON.stringify(parent)}`, async () => {
-			const response = await apiPostFolder(page, name, parent);
-			expect(response.status()).toBe(400);
-			expect(await response.json()).toMatchObject({ operationStatus: 'InvalidName' });
-		});
-	}
+// The name check runs before the parent is looked up, so the whole list runs under the root and two names under Shared show the parent changes nothing.
+for (const [name, parent] of [...badNames.map((n) => [n, null] as const), ['../Partials/Bypass', 'Shared'], ['Bypass.', 'Shared']] as const) {
+	test(`R2: POST folder answers 400 InvalidName for the name ${JSON.stringify(name)} under ${JSON.stringify(parent)}`, async () => {
+		const response = await apiPostFolder(page, name, parent);
+		expect(response.status()).toBe(400);
+		expect(await response.json()).toMatchObject({ operationStatus: 'InvalidName' });
+	});
 }
 
 // Any casing, and a name the tree hides (a file, a non-view file) is no reason to overwrite or fail with a 500.

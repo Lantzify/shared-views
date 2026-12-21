@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { API, VIEWS_DIR, admin, apiDelete, apiGetAs, apiPost, apiPut, apiRename, hiddenPaths, isRefusedPath, login, restoreViews, snapshotViews } from './helpers';
+import { API, LINK, LINK_FILE, VIEWS_DIR, admin, apiDelete, apiGetAs, apiPost, apiPut, apiRename, createLink, login, restoreViews, snapshotViews } from './helpers';
 
 // These only call the API, so the admin logs in once for the file instead of once per test.
 let page: Page;
@@ -19,58 +19,53 @@ test.afterAll(async () => {
 
 const siteViews = VIEWS_DIR.replaceAll('\\', '/');
 
-// The HTTP client or Kestrel answers these before the endpoint is reached: dot segments are resolved in the URL and a NUL is a bad request.
-const answeredBeforeTheEndpoint = ['.', '..', 'Shared/a\0b'];
-
-for (const path of hiddenPaths) {
-	const url = `${API}/${encodeURIComponent(path)}`;
-	const early = answeredBeforeTheEndpoint.includes(path);
-
-	test(`R2: GET answers 404 NotFound for ${JSON.stringify(path)}`, async () => {
-		const response = await apiGetAs(page, url, admin);
-		if (early) return expect([400, 404]).toContain(response.status());
-
-		// A missing route is a bare 404 too, so the body shows the endpoint answered.
-		expect(response.status()).toBe(404);
-		expect(await response.json()).toMatchObject({ operationStatus: 'NotFound' });
+// Each endpoint here takes two cases: Partials/nav.cshtml is refused by ViewPath.Parse (GET hides that as a 404, the others answer 400), and a link in Views shows the walk is asked, since the link exists on disk and only the walk hides it (on every OS).
+let removeLink: (() => void) | undefined;
+test.describe('R2: a path the parser refuses, and a link only the walk hides', () => {
+	test.beforeAll(() => {
+		removeLink = createLink();
 	});
 
-	// A refused spelling is 400. Any other hidden path is 404 whether it exists or not (a Partials file by another spelling, a link), so a write never says what is on disk.
-	const [status, operationStatus] = isRefusedPath(path) ? [400, 'NotAllowed'] : [404, 'NotFound'];
-	test(`R2: PUT answers ${status} ${operationStatus} for ${JSON.stringify(path)}`, async () => {
-		const response = await apiPut(page, url, 'changed');
-		if (early) return expect([400, 404]).toContain(response.status());
+	test.afterAll(() => removeLink?.());
 
-		expect(response.status()).toBe(status);
-		expect(await response.json()).toMatchObject({ operationStatus });
-	});
+	const refused = 'Partials/nav.cshtml';
+	const url = (path: string) => `${API}/${encodeURIComponent(path)}`;
 
-	test(`R2: DELETE answers ${status} ${operationStatus} for ${JSON.stringify(path)}`, async () => {
-		const response = await apiDelete(page, path);
-		if (early) return expect([400, 404]).toContain(response.status());
+	for (const [path, status, operationStatus] of [[refused, 400, 'NotAllowed'], [LINK_FILE, 404, 'NotFound']] as const) {
+		test(`GET answers 404 NotFound for ${JSON.stringify(path)}`, async () => {
+			const response = await apiGetAs(page, url(path), admin);
+			expect(response.status()).toBe(404);
+			expect(await response.json()).toMatchObject({ operationStatus: 'NotFound' });
+		});
 
-		expect(response.status()).toBe(status);
-		expect(await response.json()).toMatchObject({ operationStatus });
-	});
+		test(`PUT answers ${status} ${operationStatus} for ${JSON.stringify(path)}`, async () => {
+			const response = await apiPut(page, url(path), 'changed');
+			expect(response.status()).toBe(status);
+			expect(await response.json()).toMatchObject({ operationStatus });
+		});
 
-	test(`R2: rename answers ${status} ${operationStatus} for ${JSON.stringify(path)}`, async () => {
-		const response = await apiRename(page, path, 'Renamed.cshtml');
-		if (early) return expect([400, 404]).toContain(response.status());
+		test(`DELETE answers ${status} ${operationStatus} for ${JSON.stringify(path)}`, async () => {
+			const response = await apiDelete(page, path);
+			expect(response.status()).toBe(status);
+			expect(await response.json()).toMatchObject({ operationStatus });
+		});
 
-		expect(response.status()).toBe(status);
-		expect(await response.json()).toMatchObject({ operationStatus });
-	});
+		test(`rename answers ${status} ${operationStatus} for ${JSON.stringify(path)}`, async () => {
+			const response = await apiRename(page, path, 'Renamed.cshtml');
+			expect(response.status()).toBe(status);
+			expect(await response.json()).toMatchObject({ operationStatus });
+		});
+	}
 
 	// A parent that is refused is NotAllowed, and any other that is not a visible folder is ParentNotFound, so a create reveals nothing about what is on disk.
-	const [createStatus, createOperationStatus] = isRefusedPath(path) ? [400, 'NotAllowed'] : [400, 'ParentNotFound'];
-	test(`R2: POST answers ${createStatus} ${createOperationStatus} for the parent ${JSON.stringify(path)}`, async () => {
-		const response = await apiPost(page, 'Bypass.cshtml', path, 'created');
-		if (early) return expect([400, 404]).toContain(response.status());
-
-		expect(response.status()).toBe(createStatus);
-		expect(await response.json()).toMatchObject({ operationStatus: createOperationStatus });
-	});
-}
+	for (const [parent, operationStatus] of [['Partials/blockgrid', 'NotAllowed'], [LINK, 'ParentNotFound']] as const) {
+		test(`POST answers 400 ${operationStatus} for the parent ${JSON.stringify(parent)}`, async () => {
+			const response = await apiPost(page, 'Bypass.cshtml', parent, 'created');
+			expect(response.status()).toBe(400);
+			expect(await response.json()).toMatchObject({ operationStatus });
+		});
+	}
+});
 
 // A name is one name: anything that reaches another folder, or names a stream or a drive, is refused whatever the parent.
 const badNames = [
@@ -105,7 +100,10 @@ for (const name of badNames) {
 		expect(response.status()).toBe(400);
 		expect(await response.json()).toMatchObject({ operationStatus: expect.stringMatching(/^(InvalidName|InvalidFileExtension)$/) });
 	});
+}
 
+// Rename shares the name check with create, so two names show it asks: one that is not one name, one that is not a view.
+for (const name of ['../Partials/Bypass.cshtml', 'Bypass.txt']) {
 	test(`R2: rename answers 400 for the new name ${JSON.stringify(name)}`, async () => {
 		const response = await apiRename(page, 'Shared/Error.cshtml', name);
 		expect(response.status()).toBe(400);

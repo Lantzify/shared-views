@@ -300,7 +300,7 @@
 - **Decided by:** user
 - **Why:** Every endpoint goes through T1's name-by-name walk, so running the ~95 bad paths against each one (789 Playwright cases by T4, from about 70 tests) retests the same walk over HTTP on every suite run. The full list runs against one endpoint; every other endpoint gets one or two cases from it, to prove it goes through the walk. T5 is built this way. A refactor right after T5, before T6, collapses T1–T4's repeated runs the same way (the user moved it up from the whole-feature review).
 - **Dropped:** The full list against every endpoint (T2 and T4's pattern).
-- **Evidence:** `src/SharedViews.E2E/tests/views-file-paths.spec.ts:25`, `views-tree-paths.spec.ts:20`
+- **Evidence:** at commit 4d93c90, `src/SharedViews.E2E/tests/views-file-paths.spec.ts:25` and `views-tree-paths.spec.ts:20`; after the refactor, the one full run is `views-folder-paths.spec.ts:28-48`
 
 ## 2026-12-21: Folder statuses share the file status enum
 

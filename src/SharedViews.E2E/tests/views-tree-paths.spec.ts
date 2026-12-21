@@ -1,9 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, rmdirSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { API, VIEWS_DIR, admin, apiGetAs, hiddenPaths, login } from './helpers';
+import { API, VIEWS_DIR, admin, apiGetAs, createLink, login } from './helpers';
 
 // These only call the API, so the admin logs in once for the file instead of once per test.
 let page: Page;
@@ -17,22 +16,19 @@ test.afterAll(() => page.context().close());
 
 const getAsAdmin = (path: string) => apiGetAs(page, path, admin);
 
-for (const path of hiddenPaths) {
-	for (const [endpoint, query] of [
-		['ancestors', `descendantPath=${encodeURIComponent(path)}`],
-		['siblings', `path=${encodeURIComponent(path)}&before=1&after=1`],
-	]) {
-		test(`R2: tree ${endpoint} answers 404 for ${JSON.stringify(path)}`, async () => {
-			expect((await getAsAdmin(`${API}/tree/${endpoint}?${query}`)).status()).toBe(404);
-		});
-	}
+// Each tree endpoint takes two cases: Partials/blockgrid is refused by the parser, and the junction test below shows the walk is asked (a link exists on disk and only the walk hides it, on every OS).
+const refused = 'Partials/blockgrid';
 
-	test(`R2: tree children answers no items for ${JSON.stringify(path)}`, async () => {
-		const response = await getAsAdmin(`${API}/tree/children?parentPath=${encodeURIComponent(path)}`);
-		expect(response.status()).toBe(200);
-		expect(await response.json()).toMatchObject({ total: 0, items: [] });
-	});
-}
+test('R2: tree ancestors and siblings answer 404 for a path the parser refuses', async () => {
+	expect((await getAsAdmin(`${API}/tree/ancestors?descendantPath=${encodeURIComponent(refused)}`)).status()).toBe(404);
+	expect((await getAsAdmin(`${API}/tree/siblings?path=${encodeURIComponent(refused)}&before=1&after=1`)).status()).toBe(404);
+});
+
+test('R2: tree children answers no items for a path the parser refuses', async () => {
+	const response = await getAsAdmin(`${API}/tree/children?parentPath=${encodeURIComponent(refused)}`);
+	expect(response.status()).toBe(200);
+	expect(await response.json()).toMatchObject({ total: 0, items: [] });
+});
 
 // Spellings that name a shown file or folder: the answer holds only the real names.
 const shownSpellings: [string, string[]][] = [
@@ -88,20 +84,20 @@ for (const [path, query, expected] of [
 	});
 }
 
-test('R2: a junction in Views is never listed or walked, whether it points at Partials or outside Views', async () => {
-	const outside = mkdtempSync(join(tmpdir(), 'shared-views-outside-'));
-	const links = [
-		['LinkPartials', join(VIEWS_DIR, 'Partials'), 'nav.cshtml'],
-		['LinkOutside', outside, 'secret.cshtml'],
-	];
-	writeFileSync(join(outside, 'secret.cshtml'), '<p>secret</p>');
-	try {
-		for (const [name, target] of links) symlinkSync(target, join(VIEWS_DIR, name), 'junction');
+test.describe('R2: a junction in Views is never listed or walked, whether it points at Partials or outside Views', () => {
+	const removers: (() => void)[] = [];
+	test.beforeAll(() => {
+		removers.push(createLink('LinkPartials', join(VIEWS_DIR, 'Partials')));
+		removers.push(createLink('LinkOutside'));
+	});
 
+	test.afterAll(() => removers.forEach((remove) => remove()));
+
+	test('every tree endpoint answers nothing for it', async () => {
 		const root = await getAsAdmin(`${API}/tree/children?parentPath=/`);
 		expect((await root.json()).items.map((i: { name: string }) => i.name)).toEqual(['Components', 'Shared']);
 
-		for (const [name, , file] of links) {
+		for (const [name, file] of [['LinkPartials', 'nav.cshtml'], ['LinkOutside', 'secret.cshtml']]) {
 			for (const path of [name, `${name}/${file}`]) {
 				const children = await getAsAdmin(`${API}/tree/children?parentPath=${encodeURIComponent(path)}`);
 				expect(await children.json()).toMatchObject({ total: 0, items: [] });
@@ -109,11 +105,7 @@ test('R2: a junction in Views is never listed or walked, whether it points at Pa
 				expect((await getAsAdmin(`${API}/tree/siblings?path=${encodeURIComponent(path)}&before=1&after=1`)).status()).toBe(404);
 			}
 		}
-	} finally {
-		// rmdir removes the junction itself, never what it points at (no recursive)
-		for (const [name] of links) rmdirSync(join(VIEWS_DIR, name));
-		rmSync(outside, { recursive: true, force: true });
-	}
+	});
 });
 
 test('R2: a folder the site cannot read lists as empty and does not break its parent', async () => {

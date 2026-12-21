@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { UiHelpers } from '@umbraco-cms/acceptance-test-helpers';
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, rmdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
 
@@ -193,15 +194,40 @@ export const hiddenPaths = [
 	'Shared/notes.txt',
 ];
 
+// A link in Views to a folder outside it that holds secret.cshtml. A plain existence check finds both, but the walk never lists them, on every OS.
+export const LINK = 'LinkHidden';
+export const LINK_FILE = `${LINK}/secret.cshtml`;
+
+// Links name in Views to target, or to a new folder outside Views that holds secret.cshtml. Returns the function that removes the link and that folder.
+// A link a stopped run left behind is cleared first. rmdir takes the link itself, never what it points at.
+export function createLink(name = LINK, target?: string) {
+	const link = join(VIEWS_DIR, name);
+	if (lstatSync(link, { throwIfNoEntry: false })?.isSymbolicLink()) rmdirSync(link);
+
+	const outside = target === undefined ? mkdtempSync(join(tmpdir(), 'shared-views-outside-')) : undefined;
+	try {
+		if (outside) writeFileSync(join(outside, 'secret.cshtml'), '<p>secret</p>');
+		symlinkSync(target ?? outside!, link, 'junction');
+	} catch (error) {
+		if (outside) rmSync(outside, { recursive: true, force: true });
+		throw error;
+	}
+
+	return () => {
+		rmdirSync(link);
+		if (outside) rmSync(outside, { recursive: true, force: true });
+	};
+}
+
 export const LAYOUT = join(VIEWS_DIR, 'Shared', '_Layout.cshtml');
 
-// Every file under Views with its bytes, to restore after a test that saves and to prove a refused write changed nothing.
+// Every file under Views with its bytes (a link is neither a file nor a folder here), to restore after a test that saves and to prove a refused write changed nothing.
 export function snapshotViews(dir = VIEWS_DIR): Map<string, Buffer> {
 	const files = new Map<string, Buffer>();
 	for (const entry of readdirSync(dir, { withFileTypes: true })) {
 		const path = join(dir, entry.name);
 		if (entry.isDirectory()) snapshotViews(path).forEach((bytes, file) => files.set(file, bytes));
-		else files.set(path, readFileSync(path));
+		else if (entry.isFile()) files.set(path, readFileSync(path));
 	}
 	return files;
 }
@@ -257,9 +283,12 @@ export async function clickTreeAction(page: Page, label: string, action: string)
 	const item = treeItem(page, label).first();
 	await item.locator('#menu-item').first().hover({ force: true });
 	const button = item.locator(`uui-button[label^="${action}"]`).first();
+	const menu = item.locator('#action-modal').first();
+	// The actions render once the item is in the viewport, so wait for either before choosing between them.
+	await expect(button.or(menu).first()).toBeAttached();
 	if (await button.count()) return button.click();
 
-	await item.locator('#action-modal').first().click({ force: true });
+	await menu.click({ force: true });
 	await page.locator(`umb-entity-action-list uui-menu-item[label^="${action}"]`).click();
 }
 
