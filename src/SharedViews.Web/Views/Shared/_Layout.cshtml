@@ -1,0 +1,14 @@
+@inherits Umbraco.Cms.Web.Common.Views.UmbracoViewPage
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<title>Shared Views demo</title>
+</head>
+<body>
+	@await Html.PartialAsync("nav")
+	<main>
+		@RenderBody()
+	</main>
+</body>
+</html>

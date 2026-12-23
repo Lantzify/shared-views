@@ -1,0 +1,17 @@
+{
+  "name": "shared-views-e2e",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:production": "playwright test --config playwright.production.config.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0",
+    "@types/node": "^24.0.0",
+    "@umbraco-cms/acceptance-test-helpers": "17.3.0",
+    "dotenv": "^17.2.0",
+    "typescript": "^5.9.3"
+  }
+}
