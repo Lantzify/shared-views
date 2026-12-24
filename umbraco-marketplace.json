@@ -1,0 +1,25 @@
+{
+  "$schema": "https://marketplace.umbraco.com/umbraco-marketplace-schema.json",
+  "AuthorDetails": {
+    "Name": "Lantzify",
+    "Url": "https://ランツ.dev",
+    "ImageUrl": "https://github.com/lantzify.png"
+  },
+  "Title": "Shared Views",
+  "Description": "Edit the views Umbraco doesn't show you, from the backoffice.",
+  "Category": "Developer Tools",
+  "LicenseTypes": [
+    "Free"
+  ],
+  "IssueTrackerUrl": "https://github.com/Lantzify/shared-views/issues",
+  "Screenshots": [
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/Lantzify/shared-views/main/assets/file-editor.png",
+      "Caption": "Edit the files Umbraco hides, right below Partial Views"
+    },
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/Lantzify/shared-views/main/assets/create.png",
+      "Caption": "Create files and folders"
+    }
+  ]
+}

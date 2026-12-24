@@ -3,25 +3,38 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
+    <StaticWebAssetBasePath>App_Plugins/SharedViews</StaticWebAssetBasePath>
   </PropertyGroup>
 
-  <PropertyGroup>
-    <PackageId>Umbraco.Community.SharedViews</PackageId>
-    <Product>Shared Views</Product>
-    <Title>Shared Views</Title>
-  </PropertyGroup>
-
+		<PropertyGroup>
+				<PackageId>SharedViews</PackageId>
+				<Title>Shared Views</Title>
+				<Authors>Lantzify</Authors>
+				<Owners>Lantzify</Owners>
+				<PackageLicenseExpression>MIT</PackageLicenseExpression>
+				<PackageProjectUrl>https://github.com/Lantzify/shared-views</PackageProjectUrl>
+				<PackageTags>umbraco umbraco-marketplace</PackageTags>
+				<RepositoryUrl>https://github.com/Lantzify/shared-views</RepositoryUrl>
+				<Description>Edit the views Umbraco doesn't show you, from the backoffice.</Description>
+				<Summary>Edit the views Umbraco doesn't show you, from the backoffice.</Summary>
+				<EmbedUntrackedSources>true</EmbedUntrackedSources>
+				<IncludeSymbols>true</IncludeSymbols>
+				<PackageReadmeFile>umbraco-marketplace-readme.md</PackageReadmeFile>
+				<SymbolPackageFormat>snupkg</SymbolPackageFormat>
+				<ContentTargetFolders>content</ContentTargetFolders>
+				<PackageOutputPath>build/Release</PackageOutputPath>
+		</PropertyGroup>
+		
   <ItemGroup>
     <InternalsVisibleTo Include="SharedViews.Tests" />
   </ItemGroup>
 
   <!-- Per-project - with versions -->
   <ItemGroup>
-    <PackageReference Include="Umbraco.Cms.Api.Common" Version="17.3.0" />
-    <PackageReference Include="Umbraco.Cms.Api.Management" Version="17.3.0" />
-    <PackageReference Include="Umbraco.Cms.Web.Common" Version="17.3.0" />
-    <PackageReference Include="Umbraco.Cms.Web.Website" Version="17.3.0" />
+    <PackageReference Include="Umbraco.Cms.Api.Common" Version="[17.3.0, 17.999.999)" />
+    <PackageReference Include="Umbraco.Cms.Api.Management" Version="[17.3.0, 17.999.999)" />
+    <PackageReference Include="Umbraco.Cms.Web.Common" Version="[17.3.0, 17.999.999)" />
+    <PackageReference Include="Umbraco.Cms.Web.Website" Version="[17.3.0, 17.999.999)" />
   </ItemGroup>
 
   <ItemGroup>
@@ -30,6 +43,8 @@
 
     <!-- Visible to the solution, not packed -->
     <None Include="Client\public\umbraco-package.json" Pack="false" />
+
+    <None Include="..\..\umbraco-marketplace-readme.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>

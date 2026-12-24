@@ -1,34 +1,28 @@
 # Shared Views
 
-**Edit the views Umbraco doesn't show you, from the backoffice.**
+![Version](https://img.shields.io/nuget/v/Umbraco.Community.SharedViews?label=version)
+[![NuGet](https://img.shields.io/nuget/dt/Umbraco.Community.SharedViews?color=46c018&logo=Nuget)](https://www.nuget.org/packages/Umbraco.Community.SharedViews/)
+[![Umbraco](https://img.shields.io/badge/marketplace-umbraco-283a97)](https://marketplace.umbraco.com/package/umbraco.community.sharedviews)
 
-Settings only lists Templates and Partial Views. Everything else under `Views`, like `Views/Shared`, needs a server login. Shared Views adds a Views tree next to Partial Views so a one-line fix doesn't.
+**Edit the views Umbraco doesn't show you, from the backoffice.** You get a Views tree next to Partial Views, so a one-line fix doesn't need a server login.
 
 ## What it does
 
-- Lists every folder under `~/Views` except `Partials`, with its `.cshtml` files.
-- Opens a file in the same code editor Partial Views use.
-- Creates files and folders (Create > New file, Create > Folder), renames and deletes files, and deletes empty folders. A folder that holds anything is refused, as in Partial Views.
-- Saves to disk.
-- Adds an audit log entry for every file create, save, rename and delete, with the user and the path.
-- Only users with the Settings section get in. Everyone else is refused.
-- In `Production` runtime mode, views are read-only, as Partial Views are: no Create, Rename, Delete or Save, and the API refuses writes. Open files show a "Production mode" tag.
+Settings only lists Templates and Partial Views. Everything else under `Views`, like `Views/Shared`, stays on the server. Shared Views shows those folders too, and you edit the files the way you edit Partial Views.
 
-Files directly in `~/Views` (templates, `_ViewImports.cshtml`) and everything in `Partials` stay with Templates and Partial Views.
+## Features
 
-## Install
+- **Views tree.** Every folder under `~/Views` except `Partials`, with its `.cshtml` files, under Settings > Templating.
+- **Code editor.** The same one Partial Views use, with the Query builder.
+- **File actions.** Create, rename and delete files in any folder in the tree.
+- **Folder actions.** Create folders and delete empty ones.
+- **Audit log.** Every file create, save, rename and delete is logged with the user and the path.
+- **Settings access only.** Users without the Settings section can't see or change anything, through the API either.
+- **Read-only in Production mode.** You can open files but not change them, as with Partial Views.
 
-Needs Umbraco 17.3 or a later 17.x.
+## When a saved change goes live
 
-```bash
-dotnet add package Umbraco.Community.SharedViews
-```
-
-Restart the site. Open Settings > Templating > Views.
-
-## Saved changes only go live with runtime compilation
-
-A saved file is written to disk, but the site shows the change only where Razor runtime compilation is on. Umbraco turns it on only in the `BackofficeDevelopment` runtime mode with the `Umbraco.Cms.DevelopmentMode.Backoffice` package installed:
+A save writes the file to disk. The site shows it right away only with Razor runtime compilation, which needs the `Umbraco.Cms.DevelopmentMode.Backoffice` package and the `BackofficeDevelopment` runtime mode:
 
 ```json
 {
@@ -42,10 +36,16 @@ A saved file is written to disk, but the site shows the change only where Razor 
 }
 ```
 
-Anywhere else the new content is on disk, and the live site keeps serving the compiled view until the next restart or deploy. Partial Views have the same limit.
+Without it, the site keeps serving the view compiled into the build, even after a restart. The change goes live when you build and deploy the site with it. Partial Views have the same limit.
 
 Changes made here are not in your git repository. Copy them in by hand, or the next deploy overwrites them.
 
-## Tests
+## Screenshots
 
-From `src/SharedViews.E2E`, a full run is `npm test` (the demo site in its normal mode) and then `npm run test:production` (the same site in Production mode). `dotnet test` runs the unit tests.
+**Edit the files Umbraco hides, right below Partial Views.**
+
+![A layout file from Views/Shared open in the code editor](assets/file-editor.png)
+
+**Create files and folders.**
+
+![The Create dialog with New file and Folder](assets/create.png)

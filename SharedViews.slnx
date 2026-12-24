@@ -1,7 +1,5 @@
 <Solution>
-  <Folder Name="/src/">
     <Project Path="src/SharedViews/SharedViews.csproj" />
     <Project Path="src/SharedViews.Tests/SharedViews.Tests.csproj" />
     <Project Path="src/SharedViews.Web/SharedViews.Web.csproj" />
-  </Folder>
 </Solution>
