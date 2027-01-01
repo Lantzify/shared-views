@@ -1,8 +1,8 @@
 # Shared Views
 
-![Version](https://img.shields.io/nuget/v/Umbraco.Community.SharedViews?label=version)
-[![NuGet](https://img.shields.io/nuget/dt/Umbraco.Community.SharedViews?color=46c018&logo=Nuget)](https://www.nuget.org/packages/Umbraco.Community.SharedViews/)
-[![Umbraco](https://img.shields.io/badge/marketplace-umbraco-283a97)](https://marketplace.umbraco.com/package/umbraco.community.sharedviews)
+![Version](https://img.shields.io/nuget/v/SharedViews?label=version)
+[![NuGet](https://img.shields.io/nuget/dt/SharedViews?color=46c018&logo=Nuget)](https://www.nuget.org/packages/SharedViews/)
+[![Umbraco](https://img.shields.io/badge/marketplace-umbraco-283a97)](https://marketplace.umbraco.com/package/sharedviews)
 
 **Edit the views Umbraco doesn't show you, from the backoffice.** You get a Views tree next to Partial Views, so a one-line fix doesn't need a server login.
 
